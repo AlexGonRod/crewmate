@@ -128,9 +128,9 @@ condición se cumple; cargarlo por costumbre cuesta tokens a todas las sesiones.
 crew --json skills list                    # los que ven tus agentes
 \`\`\`
 
-Los skills de este proyecto viven en \`.opencode/skills/\` (proyecto) o en
-\`~/.agents/skills/\` (global). Si escribes un skill nuevo, declara su
-disparador o no lo escribas: un skill sin disparador es peso muerto.
+Los skills de este proyecto viven en \`.opencode/skills/\` o \`.agents/skills/\`
+(proyecto), o en \`~/.agents/skills/\` (global). Si escribes un skill nuevo,
+declara su disparador o no lo escribas: un skill sin disparador es peso muerto.
 
 ## Comandos habituales
 

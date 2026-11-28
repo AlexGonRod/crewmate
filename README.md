@@ -3,9 +3,9 @@
 Orquestador de múltiples agentes agnóstico al lenguaje. Las **Fases 0, 1 y 2**
 están completadas: metodología de desarrollo declarativa (`free`, `spec`,
 `tdd`), pipeline developer → verificación → tester → git/PR, gate de CI, entrega
-con auto-merge, harness reales (`opencode`) con detección automática, y un daemon
-con lease que procesa la cola en paralelo, reintenta con backoff y reconcilia
-runs perdidos. El núcleo sigue siendo pequeño y verificado.
+con auto-merge, harness reales (`opencode`, `pi`) con detección automática, y
+un daemon con lease que procesa la cola en paralelo, reintenta con backoff y
+reconcilia runs perdidos. El núcleo sigue siendo pequeño y verificado.
 
 El objetivo a medio plazo es una capa **capitán** conversacional encima de este
 motor: hablar con un agente que entiende la petición, clona el proyecto, lanza
@@ -36,7 +36,7 @@ Fases 0, 1 y 2 completadas:
   iteraciones.
 - Entrega `local`, `pr` o `auto_merge` (GitHub con `gh`, GitLab con `glab`);
   `task accept` exige el PR/MR mergeado salvo `--force`.
-- Harness `opencode` real, además del agente falso.
+- Harnesses `opencode` y `pi` reales, además del agente falso.
 - Detección de binarios, `--harness auto` y `crew harness list`.
 - Cola de tareas y daemon con lease único, heartbeat, concurrencia configurable
   y parada ordenada.
@@ -182,12 +182,21 @@ Códigos de salida de `task run`: `0` si la tarea termina en `review` o `done`,
 - `fake`: agente de prueba incluido; no requiere binarios externos.
 - `opencode`: ejecuta `opencode run --format json --auto` con el brief como
   mensaje. El agente trabaja en el worktree aislado de la tarea.
-- `auto`: elige el primer harness real detectado en `PATH`. Si no hay ninguno,
-  falla con `HARNESS_UNAVAILABLE` antes de crear el worktree.
+- `pi`: ejecuta `pi --print --approve` con el brief por la entrada estándar
+  (empieza por `---` y no puede ir como argumento) y la respuesta en texto por
+  stdout. `--approve` deja que Pi cargue los recursos locales del worktree,
+  como `.agents/skills`; no existe `--agent`, así que `agents.<rol>.agent` se
+  ignora en este harness.
+- `auto`: elige el primer harness real detectado en `PATH`, en el orden
+  `opencode`, `pi`. Si no hay ninguno, falla con `HARNESS_UNAVAILABLE` antes de
+  crear el worktree.
+
+Ver ADR 0048 para la decisión y sus porqués.
 
 ```sh
 pnpm crew harness list
 pnpm crew --json task run tsk_... --harness opencode
+pnpm crew --json task run tsk_... --harness pi
 pnpm crew --json task run tsk_... --harness auto
 ```
 
@@ -936,7 +945,7 @@ CLI
  ├─ brief/          briefs estructurados por metodología
  ├─ protocol/       validación del reporte y gates de metodología
  ├─ verify/         ejecución determinista de comandos de verificación
- ├─ adapters/       harness (fake, opencode) y backend (process)
+ ├─ adapters/       harness (fake, opencode, pi) y backend (process)
  ├─ config/         rutas XDG y configuración
  └─ doctor/         diagnóstico
 ```

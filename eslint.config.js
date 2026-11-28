@@ -6,7 +6,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['test/fake-agent/**/*.mjs'],
+    files: ['test/fake-agent/**/*.mjs', 'test/fixtures/**/*.mjs'],
     languageOptions: {
       globals: {
         console: 'readonly',
