@@ -67,7 +67,7 @@ crew config set agents.captain.agent captain                                # el
 crew config set agents.captain.model openrouter/anthropic/claude-sonnet-5.5 # el modelo del capitán
 ```
 
-El `harness` es el adaptador (`fake`, `opencode`), `agent` es el nombre del
+El `harness` es el adaptador (`fake`, `opencode`, `pi`), `agent` es el nombre del
 agente en ese harness y `model` es el modelo con el que corre.
 
 ### Presets de agentes (declarativos)
@@ -158,6 +158,7 @@ crew task create --project mi-proyecto \
   --methodology spec
 
 crew task run tsk_... --harness auto
+crew task run tsk_... --harness pi      # forzar Pi, aunque opencode esté instalado
 ```
 
 `--request` son las palabras de la persona, sin retocar: el brief del worker las
@@ -165,9 +166,10 @@ lleva literales, antes del objetivo. Sin `--request` la CLI rechaza la tarea
 (`REQUEST_REQUIRED`); `--no-request` solo es para herramientas que no hablan con
 nadie. Lo normal es que la tarea la cree el capitán (`crew ask`).
 
-Con el harness `opencode`, el brief (que empieza por `---` de YAML) llega al
-agente por la entrada estándar, no como argumento: el agente lo lee y deja el
-informe en el worktree.
+Con el harness `opencode` o `pi`, el brief (que empieza por `---` de YAML) llega
+al agente por la entrada estándar, no como argumento: el agente lo lee y deja el
+informe en el worktree. En `pi`, `--print` devuelve la respuesta final en texto y
+`agents.<rol>.agent` se ignora porque Pi no tiene `--agent`.
 
 O encola y deja que el daemon la coja:
 
@@ -438,9 +440,10 @@ workers (`--rounds`, por defecto 2). Si el daemon ya está corriendo, no compite
 con él y te lo dice.
 
 `crew chat` mantiene el hilo: con `opencode` continúa la sesión; con cualquier
-otro harness el historial se recompone en cada turno. `/exit` para salir. En
-cada turno el capitán ve las tareas que esperan respuesta y puede contestarlas
-con `crew task answer <id> --text "<respuesta>"`.
+otro harness el historial se recompone en cada turno. `pi` responde en texto
+(`--print`) y usa `--session-id` solo cuando crew le pasa uno. `/exit` para
+salir. En cada turno el capitán ve las tareas que esperan respuesta y puede
+contestarlas con `crew task answer <id> --text "<respuesta>"`.
 
 El capitán usa la CLI determinista, no edita código y no mergea sin tu firma.
 Si quieres que la conversación viva dentro de tu editor, también puedes
@@ -697,7 +700,7 @@ Estructura:
 | Ruta | Qué hay |
 | --- | --- |
 | `src/app/` | El motor: pipeline, daemon, merge, review, sessions, workspace |
-| `src/adapters/` | Harnesses (fake, opencode) y el backend de procesos |
+| `src/adapters/` | Harnesses (fake, opencode, pi) y el backend de procesos |
 | `src/store/` | SQLite, eventos, informes, memoria |
 | `src/git/`, `src/forges/` | Git y forjas (GitHub, GitLab) |
 | `src/cli/main.ts` | La CLI |
