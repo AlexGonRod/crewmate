@@ -37,9 +37,6 @@ export interface BriefInput {
   roleAgents?: string;
 }
 
-/** The brief is paid by every agent of every task: the list is capped. */
-const MAX_SKILLS_IN_BRIEF = 10;
-
 function yamlString(value: string): string {
   return JSON.stringify(value);
 }
@@ -130,16 +127,14 @@ function renderSkills(skills: DiscoveredSkill[] | undefined): string {
     return '';
   }
   const items = skills
-    .slice(0, MAX_SKILLS_IN_BRIEF)
     .map((skill) => `- **${skill.name}**: ${truncate(skill.description, 110)}`)
     .join('\n');
-  const more = skills.length > MAX_SKILLS_IN_BRIEF ? `\n- (${skills.length - MAX_SKILLS_IN_BRIEF} more; run \`crew skills list\`)` : '';
   return `## Available skills
 
 Specialized instructions you can load on demand. Load one only when the task
 matches its description.
 
-${items}${more}
+${items}
 `;
 }
 
