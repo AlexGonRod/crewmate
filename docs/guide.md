@@ -169,7 +169,10 @@ nadie. Lo normal es que la tarea la cree el capitán (`crew ask`).
 Con el harness `opencode` o `pi`, el brief (que empieza por `---` de YAML) llega
 al agente por la entrada estándar, no como argumento: el agente lo lee y deja el
 informe en el worktree. En `pi`, `--print` devuelve la respuesta final en texto y
-`agents.<rol>.agent` se ignora porque Pi no tiene `--agent`.
+`agents.<rol>.agent` se ignora porque Pi no tiene `--agent`. Los skills no
+dependen del harness: el brief y el prompt del capitán llevan la ruta de cada
+`SKILL.md` y el agente lo lee cuando lo necesita, también en el tab interactivo
+de Herdr.
 
 O encola y deja que el daemon la coja:
 
@@ -496,11 +499,15 @@ crew --json skills list      # los que ven tus agentes
 ```
 
 El brief de cada agente lleva los skills disponibles, así que puede cargarlos
-cuando la situación lo pide. Los del crew se instalan como cualquier otro
-skill del ecosistema:
+cuando la situación lo pide. El crew los descubre en `.opencode/skills`,
+`.claude/skills`, `.agents/skills` y `skills/` (proyecto y globales), así que un
+skill añadido aparece en el siguiente run sin reinstalar. El brief y el prompt
+del capitán los listan todos con la ruta de su `SKILL.md`, así que cualquier
+harness los carga igual. Los del crew se instalan como cualquier otro skill del
+ecosistema, enlazados a todos los agentes con `-a '*'`:
 
 ```sh
-npx skills add AlexGonRod/crewmate --skill crew-review -a opencode
+npx skills add AlexGonRod/crewmate --skill crew-review -a '*'
 ```
 
 | Skill | Para qué |

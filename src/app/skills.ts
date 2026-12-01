@@ -22,7 +22,9 @@ export interface SkillRoots {
  * The places an agent looks for skills.
  *
  * Global: ~/.config/opencode/skills, ~/.claude/skills, ~/.agents/skills.
- * Project: <root>/.opencode/skills, <root>/.claude/skills, <root>/.agents/skills.
+ * Project: <root>/.opencode/skills, <root>/.claude/skills, <root>/.agents/skills
+ * and <root>/skills (the project-owned directory this repository publishes and
+ * where new skills land before an install step).
  */
 export function skillRoots(
   projectRoot?: string | null,
@@ -38,6 +40,10 @@ export function skillRoots(
         path.join(projectRoot, '.opencode', 'skills'),
         path.join(projectRoot, '.claude', 'skills'),
         path.join(projectRoot, '.agents', 'skills'),
+        // Project-native skills directory (`skills/<name>/SKILL.md`). It goes
+        // last so the project's own copy wins over the compatibility folders,
+        // and so a recently added skill is discovered without an install step.
+        path.join(projectRoot, 'skills'),
       ]
     : [];
   return { project, global };
@@ -154,6 +160,7 @@ export function findProjectRoot(startDir: string = process.cwd()): string | null
       existsSync(path.join(current, '.opencode', 'skills')) ||
       existsSync(path.join(current, '.claude', 'skills')) ||
       existsSync(path.join(current, '.agents', 'skills')) ||
+      existsSync(path.join(current, 'skills')) ||
       existsSync(path.join(current, '.git'))
     ) {
       return current;

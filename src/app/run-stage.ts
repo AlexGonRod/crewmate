@@ -166,6 +166,7 @@ export async function runStage(
       },
     },
   );
+  const skills = discoverSkills({ projectRoot: project.rootPath });
   const brief = generateBrief({
     task,
     project,
@@ -186,7 +187,7 @@ export async function runStage(
     verifications: options.verifications,
     messages: store.listMessages(task.id),
     memories: store.listMemories(project.id),
-    skills: discoverSkills({ projectRoot: project.rootPath }),
+    skills,
     roleAgents: roleAgents.content,
   });
   writeFileSync(briefDataPath, brief, 'utf8');

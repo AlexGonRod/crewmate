@@ -38,15 +38,18 @@ afterEach(() => {
 });
 
 describe('skill roots', () => {
-  it('looks in the three global and the three project places', () => {
+  it('looks in the three global and the four project places', () => {
     const roots = skillRoots('/repo', '/home/tester');
     expect(roots.global).toHaveLength(3);
     expect(roots.global[0]).toContain(path.join('.config', 'opencode', 'skills'));
     expect(roots.global[0]).toContain('/home/tester');
     expect(roots.global[1]).toContain(path.join('.claude', 'skills'));
     expect(roots.global[2]).toContain(path.join('.agents', 'skills'));
-    expect(roots.project).toHaveLength(3);
+    expect(roots.project).toHaveLength(4);
     expect(roots.project[0]).toContain(path.join('.opencode', 'skills'));
+    expect(roots.project[1]).toContain(path.join('.claude', 'skills'));
+    expect(roots.project[2]).toContain(path.join('.agents', 'skills'));
+    expect(roots.project[3]).toBe(path.join('/repo', 'skills'));
   });
 
   it('has no project roots without a project', () => {
@@ -80,6 +83,15 @@ describe('discoverSkills', () => {
     expect(discoverSkills({ projectRoot: repo, home: tempDir() })).toEqual([]);
   });
 
+  it('finds the project-native skills/ directory', () => {
+    const repo = tempDir();
+    writeSkill(path.join(repo, 'skills'), 'recent', 'Added after the last install');
+
+    const skills = discoverSkills({ projectRoot: repo, home: tempDir() });
+    expect(skills.map((skill) => skill.name)).toEqual(['recent']);
+    expect(skills[0]?.scope).toBe('project');
+  });
+
   it('lets the project win over a global skill with the same name', () => {
     const repo = tempDir();
     const home = tempDir();
@@ -108,6 +120,14 @@ describe('findProjectRoot', () => {
   it('stops at the first directory that looks like a project', () => {
     const repo = tempDir();
     mkdirSync(path.join(repo, '.opencode', 'skills'), { recursive: true });
+    const nested = path.join(repo, 'src');
+    mkdirSync(nested, { recursive: true });
+    expect(findProjectRoot(nested)).toBe(repo);
+  });
+
+  it('treats a project-native skills/ directory as a project marker', () => {
+    const repo = tempDir();
+    mkdirSync(path.join(repo, 'skills'), { recursive: true });
     const nested = path.join(repo, 'src');
     mkdirSync(nested, { recursive: true });
     expect(findProjectRoot(nested)).toBe(repo);

@@ -2802,7 +2802,7 @@ function buildProgram(): Command {
       if (skills.length === 0) {
         console.log('No skills found');
         console.log(
-          'Look for them in .opencode/skills, .claude/skills, .agents/skills (project) or ~/.agents/skills (global).',
+          'Look for them in .opencode/skills, .claude/skills, .agents/skills or skills/ (project) and ~/.agents/skills (global).',
         );
         return;
       }

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { DiscoveredSkill } from '../../src/app/skills';
 import { generateBrief } from '../../src/brief/brief';
 import { newId } from '../../src/core/ids';
 import type {
@@ -78,6 +79,7 @@ function makeBrief(
     role?: 'developer' | 'tester';
     reviewIteration?: number;
     verifications?: VerificationResult[];
+    skills?: DiscoveredSkill[];
   } = {},
 ): string {
   const role = options.role ?? 'developer';
@@ -100,6 +102,7 @@ function makeBrief(
     verifyCommands: ['pnpm test'],
     verifications: options.verifications,
     messages: [],
+    skills: options.skills,
   });
 }
 
@@ -114,6 +117,23 @@ const spec: TaskSpec = {
 };
 
 describe('brief generation', () => {
+  it('lists every skill with the absolute path of its SKILL.md', () => {
+    const skills: DiscoveredSkill[] = Array.from({ length: 12 }, (_, index) => ({
+      name: `skill-${index + 1}`,
+      description: `Procedure ${index + 1}`,
+      path: `/repo/skills/skill-${index + 1}/SKILL.md`,
+      scope: 'project',
+      source: '/repo/skills',
+    }));
+
+    const brief = makeBrief(makeTask('free', null), { skills });
+
+    expect(brief).toContain('`/repo/skills/skill-1/SKILL.md`');
+    expect(brief).toContain('`/repo/skills/skill-12/SKILL.md`');
+    expect(brief).toContain('**skill-12**');
+    expect(brief).not.toContain('more; run');
+  });
+
   it('keeps the free methodology on report v1', () => {
     const brief = makeBrief(makeTask('free', null));
     expect(brief).toContain('methodology: "free"');

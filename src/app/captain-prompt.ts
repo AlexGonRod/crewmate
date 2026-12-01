@@ -96,9 +96,17 @@ function renderSkills(skills: DiscoveredSkill[]): string {
   if (skills.length === 0) {
     return '- Sin skills disponibles.';
   }
-  return skills
-    .map((skill) => `- \`${skill.name}\`: ${skill.description}`)
+  const items = skills
+    .map(
+      (skill) =>
+        `- \`${skill.name}\` (\`${skill.path}\`): ${skill.description}`,
+    )
     .join('\n');
+  return `Cada skill indica la ruta absoluta de su \`SKILL.md\`. Léela cuando la
+situación encaje con su descripción: el skill es un fichero, así que funciona
+igual con cualquier harness o agente.
+
+${items}`;
 }
 
 function renderAsk(input: CaptainPromptInput): string {

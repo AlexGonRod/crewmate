@@ -186,7 +186,8 @@ Códigos de salida de `task run`: `0` si la tarea termina en `review` o `done`,
   (empieza por `---` y no puede ir como argumento) y la respuesta en texto por
   stdout. `--approve` deja que Pi cargue los recursos locales del worktree,
   como `.agents/skills`; no existe `--agent`, así que `agents.<rol>.agent` se
-  ignora en este harness.
+  ignora en este harness. No necesita una flag de skills: el brief lista cada
+  skill con la ruta de su `SKILL.md` y Pi lo lee como cualquier fichero.
 - `auto`: elige el primer harness real detectado en `PATH`, en el orden
   `opencode`, `pi`. Si no hay ninguno, falla con `HARNESS_UNAVAILABLE` antes de
   crear el worktree.
@@ -534,12 +535,15 @@ crew --json skills list      # los que ven tus agentes
 crew --json doctor           # avisa si no hay ninguno
 ```
 
-El brief de cada agente incluye los skills disponibles (con su descripción
-truncada), para que sepa qué puede cargar. Los del crew se instalan en tu
-proyecto o global:
+El brief de cada agente incluye todos los skills disponibles con la ruta de su
+`SKILL.md`, para que cualquier harness los cargue leyendo el fichero. El crew los
+descubre en los roots de OpenCode, Claude y `.agents`, y en el `skills/` nativo
+del proyecto; un skill añadido en cualquiera de ellos aparece en el siguiente
+run sin reinstalar. Los del crew se instalan en tu proyecto o global,
+enlazándolos a todos los agentes para que no dependan de cuál uses:
 
 ```sh
-npx skills add AlexGonRod/crewmate --skill crew-review -a opencode
+npx skills add AlexGonRod/crewmate --skill crew-review -a '*'
 ```
 
 | Skill | Para qué |

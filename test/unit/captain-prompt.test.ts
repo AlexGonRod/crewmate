@@ -52,6 +52,22 @@ describe('the captain prompt', () => {
     );
   });
 
+  it('lists each skill with the absolute path of its SKILL.md', () => {
+    const text = prompt({
+      skills: [
+        {
+          name: 'crew-pair',
+          description: 'Pair programming',
+          path: '/repo/skills/crew-pair/SKILL.md',
+          scope: 'project',
+          source: '/repo/skills',
+        },
+      ],
+    });
+    expect(text).toContain('`/repo/skills/crew-pair/SKILL.md`');
+    expect(text).toContain('`crew-pair`');
+  });
+
   it('requires --request when creating a task', () => {
     const text = prompt();
     expect(text).toContain('--request "<las palabras de la persona, sin tocar>"');

@@ -37,9 +37,6 @@ export interface BriefInput {
   roleAgents?: string;
 }
 
-/** The brief is paid by every agent of every task: the list is capped. */
-const MAX_SKILLS_IN_BRIEF = 10;
-
 function yamlString(value: string): string {
   return JSON.stringify(value);
 }
@@ -125,21 +122,29 @@ ${items}
 `;
 }
 
+/**
+ * Every discovered skill is listed with its path: a skill is a file the agent
+ * can read, so the list stays harness-agnostic and no skill is hidden behind a
+ * cap. The cost is bounded by what the person installed.
+ */
 function renderSkills(skills: DiscoveredSkill[] | undefined): string {
   if (!skills || skills.length === 0) {
     return '';
   }
   const items = skills
-    .slice(0, MAX_SKILLS_IN_BRIEF)
-    .map((skill) => `- **${skill.name}**: ${truncate(skill.description, 110)}`)
+    .map(
+      (skill) =>
+        `- **${skill.name}** (\`${skill.path}\`): ${truncate(skill.description, 110)}`,
+    )
     .join('\n');
-  const more = skills.length > MAX_SKILLS_IN_BRIEF ? `\n- (${skills.length - MAX_SKILLS_IN_BRIEF} more; run \`crew skills list\`)` : '';
   return `## Available skills
 
-Specialized instructions you can load on demand. Load one only when the task
-matches its description.
+Specialized instructions you can load on demand. Each entry carries the absolute
+path of its \`SKILL.md\`: read that file when the task matches its description.
+The skill is a file, not an agent feature, so every harness can load the same
+list without installing or restarting anything.
 
-${items}${more}
+${items}
 `;
 }
 

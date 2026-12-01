@@ -1,6 +1,7 @@
 # ADR 0033 — Los skills son la capa de procedimientos del crew
 
-Estado: aceptada. Complementa al ADR 0032.
+Estado: aceptada. Complementa al ADR 0032. Complementado por el ADR 0049
+(`skills/` y skills por ruta).
 
 ## Contexto
 

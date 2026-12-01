@@ -125,13 +125,14 @@ export async function runCaptainTurn(
   });
 
   const crewCommand = process.env.CREW_BIN ?? 'crew';
+  const skills = discoverSkills({ projectRoot: input.project.rootPath });
   const prompt = composeCaptainPrompt({
     project: input.project,
     brief,
     request: input.request,
     continuation: input.continuation,
     memory: input.store.listMemories(input.project.id),
-    skills: discoverSkills({ projectRoot: input.project.rootPath }),
+    skills,
     crewCommand,
     workerHarness:
       input.context.config.agents.developer.harness ?? input.context.config.harness,

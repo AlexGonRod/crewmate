@@ -98,6 +98,13 @@ describe('pi harness end to end', () => {
     execFileSync('git', ['config', 'user.email', 'crew@example.com'], { cwd: repo });
     execFileSync('git', ['config', 'user.name', 'Crew Test'], { cwd: repo });
     writeFileSync(path.join(repo, 'README.md'), '# demo\n');
+    // A project-native skill that no harness installs on its own. The brief
+    // has to expose its path so any agent can load it.
+    mkdirSync(path.join(repo, 'skills', 'demo'), { recursive: true });
+    writeFileSync(
+      path.join(repo, 'skills', 'demo', 'SKILL.md'),
+      '---\nname: demo\ndescription: A skill added after the last install\n---\n',
+    );
     execFileSync('git', ['add', '.'], { cwd: repo });
     execFileSync('git', ['commit', '-m', 'initial'], { cwd: repo });
 
@@ -190,6 +197,7 @@ describe('pi harness end to end', () => {
     );
     expect(developerStdin).toContain('schema: "crew.brief/v1"');
     expect(developerStdin).toContain('## Role contract (developer)');
+    expect(developerStdin).toContain(path.join('skills', 'demo', 'SKILL.md'));
     expect(existsSync(path.join(worktree, 'PI_AGENT_OUTPUT.txt'))).toBe(true);
   });
 });

@@ -1,6 +1,7 @@
 # ADR 0048 — Harness Pi
 
-Estado: aceptada. Complementa al ADR 0004.
+Estado: aceptada. Complementa al ADR 0004. Complementado por el ADR 0049
+(los skills llegan por ruta, no por harness).
 
 ## Contexto
 
