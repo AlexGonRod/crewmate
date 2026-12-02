@@ -372,6 +372,9 @@ function renderTaskDetail(
   console.log(
     `Verify:    ${summary.verification.state} (${summary.verification.passed}/${summary.verification.total} passed)`,
   );
+  if (task.lastError) {
+    console.log(`Last error: ${task.lastError}`);
+  }
   if (summary.tester) {
     console.log(
       `Tester:    ${summary.tester.verdict ?? summary.tester.status} - ${summary.tester.findings} finding(s), ${summary.tester.blocking} blocking`,

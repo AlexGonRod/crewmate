@@ -280,6 +280,21 @@ describe('phase 0 walking skeleton', () => {
     expect(result.json.report).toBeNull();
   });
 
+  it('surfaces a harness rate-limit failure on the failed task', () => {
+    const id = createTask('Rate limited');
+    const result = runTask(id, 'rate_limit');
+    expect(result.status).toBe(1);
+    expect(result.json.task.state).toBe('failed');
+    expect(result.json.task.lastError).toContain('429');
+    expect(result.json.task.lastError).toContain('google/gemma-4-31b-it:free');
+
+    const shown = cli(['task', 'show', id]);
+    expect(shown.status, shown.stderr).toBe(0);
+    expect(shown.stdout).toContain('Last error:');
+    expect(shown.stdout).toContain('429');
+    expect(shown.stdout).toContain('google/gemma-4-31b-it:free');
+  });
+
   it('rejects a malformed report and marks the task failed', () => {
     const id = createTask('Fake malformed');
     const result = runTask(id, 'malformed');

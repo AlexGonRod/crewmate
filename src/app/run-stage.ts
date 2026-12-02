@@ -19,6 +19,7 @@ import type { ResolvedContext } from '../config/config';
 import { ensureWorkspace, removeWorkspace, type Workspace } from './workspace';
 import { resolveRoleAgents, roleContractFor } from './role-agents';
 import { discoverSkills } from './skills';
+import { summarizeHarnessError } from './harness-error';
 import { assertHarnessAvailable } from '../adapters/harness/detect';
 import { getHarness, resolveHarnessId } from '../adapters/harness/registry';
 import { runProcess, type ProcessResult } from '../adapters/backend/process';
@@ -309,6 +310,7 @@ export async function runStage(
     signal: processResult.signal,
     timedOut: processResult.timedOut,
     reportError,
+    harnessError: summarizeHarnessError(logPath, processResult.outputTail) ?? undefined,
     keepTaskRunning: options.keepTaskRunning,
   });
   const finalRun = store.getRun(run.id) ?? run;

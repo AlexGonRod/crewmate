@@ -422,6 +422,30 @@ switch (scenario) {
     console.error('fake agent: crashing without a report');
     process.exit(3);
   }
+  case 'rate_limit': {
+    console.log(
+      JSON.stringify({
+        type: 'error',
+        error: {
+          type: 'provider.rate-limit',
+          message: 'Provider returned error',
+          status: 429,
+          response: {
+            body: JSON.stringify({
+              error: {
+                message: 'Provider returned error',
+                code: 429,
+                metadata: {
+                  raw: 'openrouter/google/gemma-4-31b-it:free is temporarily rate-limited upstream',
+                },
+              },
+            }),
+          },
+        },
+      }),
+    );
+    process.exit(1);
+  }
   case 'malformed': {
     mkdirSync(path.dirname(reportPath), { recursive: true });
     writeFileSync(reportPath, '{"schema": "crew.report/v1",');

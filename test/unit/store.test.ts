@@ -184,6 +184,24 @@ describe('store', () => {
     });
     expect(finalTask.state).toBe('failed');
     expect(finalTask.finishedAt).not.toBeNull();
+    expect(finalTask.lastError).toBe('Agent exited without a report');
+  });
+
+  it('includes the harness error in the failure reason when there is no report', () => {
+    const store = createStore();
+    const { task } = createTask(store);
+    const runId = startRun(store, task.id);
+    const finalTask = store.finishRun({
+      runId,
+      exitCode: 1,
+      signal: null,
+      timedOut: false,
+      harnessError: 'rate limited (429) on openrouter/google/gemma-4-31b-it:free',
+    });
+    expect(finalTask.state).toBe('failed');
+    expect(finalTask.lastError).toBe(
+      'Agent exited with code 1: rate limited (429) on openrouter/google/gemma-4-31b-it:free',
+    );
   });
 
   it('supports needs_input and a second attempt', () => {
