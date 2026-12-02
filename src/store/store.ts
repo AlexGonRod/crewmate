@@ -403,6 +403,7 @@ export interface FinishRunInput {
   signal: string | null;
   timedOut: boolean;
   reportError?: string;
+  harnessError?: string;
   keepTaskRunning?: boolean;
 }
 
@@ -1445,15 +1446,23 @@ export class Store {
       }
 
       const report = this.getReportByRun(run.id);
+      const failureReason = (reason: string): string => {
+        const detail = input.harnessError?.trim();
+        return detail ? `${reason}: ${detail}` : reason;
+      };
       if (input.keepTaskRunning) {
         if (input.timedOut) {
-          return this.failTaskWith(task, 'Agent timed out', true);
+          return this.failTaskWith(task, failureReason('Agent timed out'), true);
         }
         if (input.reportError) {
           return this.failTaskWith(task, `Invalid agent report: ${input.reportError}`, false);
         }
         if (!report) {
-          return this.failTaskWith(task, 'Agent exited without a report', true);
+          return this.failTaskWith(
+            task,
+            failureReason('Agent exited without a report'),
+            true,
+          );
         }
         if (report.status === 'progress') {
           return this.failTaskWith(
@@ -1465,7 +1474,7 @@ export class Store {
         return task;
       }
       if (input.timedOut) {
-        return this.failTaskWith(task, 'Agent timed out', true);
+        return this.failTaskWith(task, failureReason('Agent timed out'), true);
       }
       if (report && report.status !== 'progress') {
         const target = taskStateForReport(report.status);
@@ -1489,9 +1498,11 @@ export class Store {
       }
       return this.failTaskWith(
         task,
-        input.exitCode === 0
-          ? 'Agent exited without a report'
-          : `Agent exited with code ${input.exitCode ?? 'unknown'}`,
+        failureReason(
+          input.exitCode === 0
+            ? 'Agent exited without a report'
+            : `Agent exited with code ${input.exitCode ?? 'unknown'}`,
+        ),
         true,
       );
     });

@@ -674,8 +674,9 @@ daemon status` para verlo; `crew service status` si es el servicio.
 corriendo: `herdr` en otra terminal. Con `--session tmux` funciona igual.
 
 **Una tarea se queda en `failed`.** `crew task show <id>` trae `lastError` y
-`crew events --task <id>` el historial. Si es reintentable:
-`crew task retry <id>`.
+`crew events --task <id>` el historial. Si el fallo es de cuota o proveedor,
+`lastError` incluye el estado y el modelo (por ejemplo, `rate limited (429) on
+openrouter/...`). Si es reintentable: `crew task retry <id>`.
 
 **"FATAL ERROR: Ineffective mark-compacts".** Memoria insuficiente en el
 proceso del agente: sube `--timeout` no ayuda, pero `--max-iterations` bajo y
