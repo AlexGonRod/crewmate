@@ -7,9 +7,9 @@ import type { DiscoveredSkill } from './skills';
  * The prompt of the captain: the main agent that talks to the person.
  *
  * It is composed of four parts, in this order: the contract of the captain
- * (the same text `crew captain init` writes in `AGENTS.md`), the context of
- * the project right now, the request of the person, and how to turn that
- * request into a task.
+ * (the same text `crew role show captain` prints and the `/crew` command
+ * loads), the context of the project right now, the request of the person, and
+ * how to turn that request into a task.
  */
 
 export interface CaptainTurn {

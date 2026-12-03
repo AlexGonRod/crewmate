@@ -446,16 +446,28 @@ salir. En cada turno el capitán ve las tareas que esperan respuesta y puede
 contestarlas con `crew task answer <id> --text "<respuesta>"`.
 
 El capitán usa la CLI determinista, no edita código y no mergea sin tu firma.
-Si quieres que la conversación viva dentro de tu editor, también puedes
-instalar sus instrucciones en el repo:
+Si quieres que la conversación viva dentro de tu editor, instala el comando
+`/crew`:
 
 ```sh
-crew captain init          # escribe AGENTS.md en el repo
+crew captain init          # escribe .opencode/commands/crew.md
+crew captain init --global # o en ~/.config/opencode/commands/crew.md
 crew captain brief         # contexto compacto para decidir
 ```
 
-Su contrato se puede ajustar por proyecto editando ese `AGENTS.md`
-(`crew role show captain` te dice de dónde sale).
+Escribe `/crew <petición>` y esa sesión concreta actúa como capitán. El comando
+es opt-in a propósito: una sesión normal no usa `crew` hasta que lo pides.
+
+Con `crew captain init --agents` se escribe un `AGENTS.md` en su lugar; el
+harness lo lee en todas las sesiones, así que el repositorio entero se comporta
+como capitán por defecto. Es el modo antiguo y solo tiene sentido si lo quieres
+siempre.
+
+El contrato se ajusta por proyecto con `crew role init captain`, que escribe
+`.crew/roles/captain.md` (`crew role show captain` te dice de dónde sale). Un
+`AGENTS.md` que empiece por `# Captain (crew)` se sigue leyendo como
+compatibilidad; un `AGENTS.md` normal no se confunde con el contrato del
+capitán.
 
 ---
 
@@ -554,9 +566,11 @@ crew --json role init tester           # lo escribe en el proyecto, para editarl
 | `developer` | no escribe fuera de su worktree, no toca el pipeline, nada hecho sin evidencia, no se sale del brief |
 | `tester` | no modifica el código, no confía en el informe del developer, verifica él mismo, rechaza con un hallazgo bloqueante |
 | `scout` | solo lee, el informe es el entregable, no arregla "de paso" |
+| `captain` | habla con la persona, opera la CLI, no edita código y no mergea sin firma |
 
 Si un proyecto quiere otra disciplina, `crew role init <rol>` escribe el
-contrato en `.crew/roles/<rol>.md` y ese manda sobre el del motor.
+contrato en `.crew/roles/<rol>.md` y ese manda sobre el del motor. El del
+capitán también se edita así; no hace falta un `AGENTS.md` (ADR 0050).
 
 ## 10. Memoria del proyecto
 

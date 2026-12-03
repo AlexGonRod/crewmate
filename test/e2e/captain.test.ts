@@ -1,5 +1,12 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,7 +55,11 @@ describe('captain layer', () => {
       CREW_CONFIG_DIR: path.join(tempRoot, 'config'),
       CREW_DATA_DIR: path.join(tempRoot, 'data'),
       CREW_STATE_DIR: path.join(tempRoot, 'state'),
+      HOME: path.join(tempRoot, 'home'),
+      XDG_CONFIG_HOME: path.join(tempRoot, 'xdg'),
     };
+    mkdirSync(env.HOME as string, { recursive: true });
+    mkdirSync(env.XDG_CONFIG_HOME as string, { recursive: true });
     mkdirSync(repo, { recursive: true });
     execFileSync('git', ['init', '-b', 'main'], { cwd: repo });
     execFileSync('git', ['config', 'user.email', 'crew@example.com'], { cwd: repo });
@@ -72,21 +83,54 @@ describe('captain layer', () => {
     }
   });
 
-  it('writes the captain instructions and refuses to overwrite them', () => {
+  it('writes the opt-in /crew command and refuses to overwrite it', () => {
     const first = cli(['--json', 'captain', 'init']);
+    expect(first.status, first.stderr).toBe(0);
+    expect(first.json.created).toBe(true);
+    expect(first.json.scope).toBe('project');
+    const command = readFileSync(
+      path.join(repo, '.opencode', 'commands', 'crew.md'),
+      'utf8',
+    );
+    expect(command).toContain('description:');
+    expect(command).toContain('!`crew role show captain`');
+    expect(command).toContain('$ARGUMENTS');
+    expect(existsSync(path.join(repo, 'AGENTS.md'))).toBe(false);
+
+    const second = cli(['captain', 'init']);
+    expect(second.status).toBe(1);
+    expect(second.stderr).toContain('CAPTAIN_COMMAND_EXISTS');
+
+    const forced = cli(['--json', 'captain', 'init', '--force']);
+    expect(forced.status, forced.stderr).toBe(0);
+    expect(forced.json.overwritten).toBe(false);
+  });
+
+  it('keeps the always-on AGENTS.md contract behind --agents', () => {
+    const first = cli(['--json', 'captain', 'init', '--agents']);
     expect(first.status, first.stderr).toBe(0);
     expect(first.json.created).toBe(true);
     const instructions = readFileSync(path.join(repo, 'AGENTS.md'), 'utf8');
     expect(instructions).toContain('# Captain (crew)');
     expect(instructions).toContain('crew --json captain brief');
 
-    const second = cli(['captain', 'init']);
+    const second = cli(['captain', 'init', '--agents']);
     expect(second.status).toBe(1);
     expect(second.stderr).toContain('CAPTAIN_AGENTS_EXISTS');
 
-    const forced = cli(['--json', 'captain', 'init', '--force']);
-    expect(forced.status, forced.stderr).toBe(0);
-    expect(forced.json.overwritten).toBe(false);
+    const conflict = cli(['captain', 'init', '--agents', '--global']);
+    expect(conflict.status).toBe(1);
+    expect(conflict.stderr).toContain('CAPTAIN_INIT_CONFLICT');
+  });
+
+  it('installs the /crew command in the global OpenCode config', () => {
+    const first = cli(['--json', 'captain', 'init', '--global']);
+    expect(first.status, first.stderr).toBe(0);
+    expect(first.json.scope).toBe('global');
+    expect(first.json.path).toBe(
+      path.join(env.XDG_CONFIG_HOME as string, 'opencode', 'commands', 'crew.md'),
+    );
+    expect(existsSync(first.json.path)).toBe(true);
   });
 
   it('briefs the captain with projects, counts and what needs attention', () => {
