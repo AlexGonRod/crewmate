@@ -113,6 +113,36 @@ describe('resolveRoleAgents', () => {
     expect(resolution.path).toBe(target);
   });
 
+  it('prefers .crew/roles/captain.md over a legacy AGENTS.md', () => {
+    const root = tempDir();
+    const target = roleAgentsPath(root, 'captain');
+    mkdirSync(path.dirname(target), { recursive: true });
+    writeFileSync(target, '# Captain (proyecto)\n', 'utf8');
+    writeFileSync(path.join(root, 'AGENTS.md'), '# Captain (legacy)\n', 'utf8');
+    const resolution = resolveRoleAgents('captain', { projectRoot: root });
+    expect(resolution.source).toBe('project');
+    expect(resolution.content).toContain('# Captain (proyecto)');
+    expect(resolution.path).toBe(target);
+  });
+
+  it('keeps reading a legacy AGENTS.md captain contract', () => {
+    const root = tempDir();
+    const legacy = path.join(root, 'AGENTS.md');
+    writeFileSync(legacy, '# Captain (crew)\n\n# Captain (legacy)\n', 'utf8');
+    const resolution = resolveRoleAgents('captain', { projectRoot: root });
+    expect(resolution.source).toBe('project');
+    expect(resolution.content).toContain('# Captain (legacy)');
+    expect(resolution.path).toBe(legacy);
+  });
+
+  it('does not mistake a generic AGENTS.md for the captain contract', () => {
+    const root = tempDir();
+    writeFileSync(path.join(root, 'AGENTS.md'), '# Project rules\n', 'utf8');
+    const resolution = resolveRoleAgents('captain', { projectRoot: root });
+    expect(resolution.source).toBe('default');
+    expect(resolution.content).toContain('# Captain (crew)');
+  });
+
   it('works without a project', () => {
     const resolution = resolveRoleAgents('scout');
     expect(resolution.source).toBe('default');

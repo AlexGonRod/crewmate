@@ -97,7 +97,20 @@ describe('role contracts', () => {
     const captain = listed.json.contracts.find(
       (contract: any) => contract.role === 'captain',
     );
-    expect(captain.path).toContain('AGENTS.md');
+    expect(captain.path).toContain(path.join('.crew', 'roles', 'captain.md'));
+  });
+
+  it('writes the captain contract under .crew/roles so a harness does not auto-load it', () => {
+    const written = cli(['--json', 'role', 'init', 'captain']);
+    expect(written.status, written.stderr).toBe(0);
+    const target = path.join(repo, '.crew', 'roles', 'captain.md');
+    expect(existsSync(target)).toBe(true);
+    expect(readFileSync(target, 'utf8')).toContain('# Captain (crew)');
+
+    const shown = cli(['--json', 'role', 'show', 'captain', '--project', 'demo']);
+    expect(shown.status, shown.stderr).toBe(0);
+    expect(shown.json.source).toBe('project');
+    expect(shown.json.contract).toContain('# Captain (crew)');
   });
 
   it('writes a contract in the project so it can be edited', () => {

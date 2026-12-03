@@ -239,20 +239,31 @@ export function roleAgentsPath(rootPath: string, contract: RoleContract): string
 }
 
 /**
- * Where a project may keep its own version of a contract.
+ * The candidate paths of a project's own contract, in precedence order.
  *
- * The captain's contract is the `AGENTS.md` of the repository: that is where
- * it has always lived and where a person edits it. The workers' contracts
- * live under `.crew/roles/`, because they are per role and per project.
+ * Every role lives under `.crew/roles/`. The captain keeps the legacy
+ * `AGENTS.md` as a fallback: that is where its contract used to live, and an
+ * existing customization must keep working. The new `.crew/roles/captain.md`
+ * wins because a harness does not auto-load it: the contract only reaches an
+ * agent through `crew role show captain` or the `/crew` command.
  */
+export function roleAgentsOverridePaths(
+  rootPath: string,
+  contract: RoleContract,
+): string[] {
+  const candidates = [roleAgentsPath(rootPath, contract)];
+  if (contract === 'captain') {
+    candidates.push(path.join(rootPath, 'AGENTS.md'));
+  }
+  return candidates;
+}
+
+/** The preferred path of a project's own contract. */
 export function roleAgentsOverridePath(
   rootPath: string,
   contract: RoleContract,
 ): string {
-  if (contract === 'captain') {
-    return path.join(rootPath, 'AGENTS.md');
-  }
-  return roleAgentsPath(rootPath, contract);
+  return roleAgentsOverridePaths(rootPath, contract)[0] as string;
 }
 
 function developerContract(context: RoleAgentsContext): string {
@@ -478,11 +489,24 @@ export function resolveRoleAgents(
 ): RoleAgentsResolution {
   const root = options.projectRoot;
   if (root) {
-    const overridePath = roleAgentsOverridePath(root, contract);
-    if (existsSync(overridePath)) {
+    for (const overridePath of roleAgentsOverridePaths(root, contract)) {
+      if (!existsSync(overridePath)) {
+        continue;
+      }
+      const content = readFileSync(overridePath, 'utf8');
+      // AGENTS.md is a general-purpose file: only a captain contract written by
+      // `crew captain init --agents` (or edited from it) may act as the
+      // captain's own. A generic AGENTS.md is not the captain.
+      if (
+        contract === 'captain' &&
+        overridePath === path.join(root, 'AGENTS.md') &&
+        !content.trimStart().startsWith('# Captain (crew)')
+      ) {
+        continue;
+      }
       return {
         contract,
-        content: readFileSync(overridePath, 'utf8'),
+        content,
         source: 'project',
         path: overridePath,
       };
