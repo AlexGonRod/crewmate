@@ -2,10 +2,10 @@ import type { TaskState } from '../core/types';
 import type { CaptainBrief } from './captain';
 
 /**
- * Phase of the crew shell, derived only from state the engine already exposes.
- * It is intentionally coarse: the interactive REPL refines it in T3.
+ * Phase of the crew shell, derived from the activity the engine already exposes:
+ * live runs, tasks waiting for review, the queue and the attention inbox.
  */
-export type ShellPhase = 'idle' | 'planning' | 'implementing' | 'review';
+export type ShellPhase = 'idle' | 'planning' | 'implementing' | 'verifying' | 'review';
 
 export interface ShellAttention {
   taskId: string;
@@ -33,6 +33,12 @@ export interface ShellLease {
   expiresAt: string;
 }
 
+/** The point of activity the shell points at when it derives a phase. */
+export interface ShellFocus {
+  taskId: string;
+  role: string;
+}
+
 /** Plain data the shell renders. Decoupled from the store for easy tests. */
 export interface ShellInput {
   generatedAt: string;
@@ -47,6 +53,7 @@ export interface ShellInput {
 export interface ShellSnapshot extends ShellInput {
   phase: ShellPhase;
   phaseReason: string;
+  focus: ShellFocus | null;
 }
 
 const IMPLEMENTING_STATES = new Set(['starting', 'running']);
@@ -61,34 +68,66 @@ function countStates(counts: Record<string, number>, states: Set<string>): numbe
   return total;
 }
 
-export function derivePhase(input: ShellInput): { phase: ShellPhase; reason: string } {
+export function derivePhase(input: ShellInput): {
+  phase: ShellPhase;
+  reason: string;
+  focus: ShellFocus | null;
+} {
+  const tester = input.activeRuns.find((run) => run.role === 'tester');
+  if (tester) {
+    return {
+      phase: 'verifying',
+      reason: `tester is reviewing ${tester.taskId}`,
+      focus: tester,
+    };
+  }
+
+  const run = input.activeRuns[0];
   const implementing = Math.max(
     countStates(input.counts, IMPLEMENTING_STATES),
     input.activeRuns.length,
   );
   if (implementing > 0) {
-    return { phase: 'implementing', reason: `${implementing} active run(s)` };
+    return {
+      phase: 'implementing',
+      reason: run ? `${run.role} is working on ${run.taskId}` : `${implementing} active run(s)`,
+      focus: run ?? null,
+    };
   }
+
   const review = countStates(input.counts, REVIEW_STATES);
   if (review > 0) {
-    return { phase: 'review', reason: `${review} task(s) waiting for review` };
+    const task = input.attention.find((item) => item.state === 'review');
+    return {
+      phase: 'review',
+      reason: task ? `${task.taskId} is ready for review` : `${review} task(s) waiting for review`,
+      focus: task ? { taskId: task.taskId, role: 'review' } : null,
+    };
   }
+
   const planning = countStates(input.counts, PLANNING_STATES);
   if (planning > 0) {
-    return { phase: 'planning', reason: `${planning} task(s) queued` };
+    return { phase: 'planning', reason: `${planning} task(s) queued`, focus: null };
   }
+
   if (input.attention.length > 0) {
-    return { phase: 'idle', reason: `${input.attention.length} task(s) need attention` };
+    return {
+      phase: 'idle',
+      reason: `${input.attention.length} task(s) need attention`,
+      focus: null,
+    };
   }
-  return { phase: 'idle', reason: 'no active work' };
+
+  return { phase: 'idle', reason: 'no active work', focus: null };
 }
 
 export function buildShellSnapshot(input: ShellInput): ShellSnapshot {
-  const { phase, reason } = derivePhase(input);
+  const { phase, reason, focus } = derivePhase(input);
   return {
     generatedAt: input.generatedAt,
     phase,
     phaseReason: reason,
+    focus,
     counts: { ...input.counts },
     totalTasks: input.totalTasks,
     activeRuns: [...input.activeRuns],
@@ -132,6 +171,10 @@ export function renderShellSnapshot(snapshot: ShellSnapshot): string {
     `Projects: ${projects} · Tasks: ${snapshot.totalTasks} · Active runs: ${snapshot.activeRuns.length} · Lease: ${lease}`,
     `Phase: ${snapshot.phase} — ${snapshot.phaseReason}`,
   ];
+
+  if (snapshot.focus) {
+    lines.push(`Focus: ${snapshot.focus.taskId} · ${snapshot.focus.role}`);
+  }
 
   if (snapshot.attention.length > 0) {
     lines.push('', `Attention (${snapshot.attention.length}):`);
