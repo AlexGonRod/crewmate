@@ -2425,9 +2425,17 @@ function buildProgram(): Command {
     .option('--limit <n>', 'number of recent tasks to include', Number, 20)
     .action(async (options: { limit: number }) => {
       const limit = Math.max(1, Math.min(options.limit ?? 20, 100));
-      const snapshot = await withStore((store) =>
-        buildShellSnapshot(shellInputFromBrief(buildCaptainBrief(store, { limit }))),
-      );
+      const snapshot = await withStore((store) => {
+        let sessions: ReturnType<typeof listAllSessions>['sessions'] = [];
+        try {
+          sessions = listAllSessions().sessions;
+        } catch {
+          sessions = [];
+        }
+        return buildShellSnapshot(
+          shellInputFromBrief(buildCaptainBrief(store, { limit }), sessions),
+        );
+      });
       if (globalOptions().json) {
         printJson(snapshot);
         return;

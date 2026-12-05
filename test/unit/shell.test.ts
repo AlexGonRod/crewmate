@@ -18,6 +18,7 @@ function input(overrides: Partial<ShellInput> = {}): ShellInput {
     projects: [],
     lease: null,
     plan: [],
+    sessions: [],
     ...overrides,
   };
 }
@@ -168,7 +169,19 @@ describe('shellInputFromBrief', () => {
       ],
     } as unknown as CaptainBrief;
 
-    const result = shellInputFromBrief(brief);
+    const result = shellInputFromBrief(brief, [
+      {
+        name: 'crew-tsk_1-developer',
+        taskId: 'tsk_1',
+        command: 'codex',
+        createdAt: null,
+        dead: false,
+        exitCode: null,
+        backend: 'herdr',
+        agentState: 'working',
+        attach: 'herdr attach crew-tsk_1-developer',
+      },
+    ]);
 
     expect(result.activeRuns).toEqual([{ taskId: 'tsk_1', role: 'developer' }]);
     expect(result.projects[0]).toEqual({
@@ -181,6 +194,37 @@ describe('shellInputFromBrief', () => {
       { taskId: 'tsk_1', title: 'First', done: true, blockedBy: [] },
       { taskId: 'tsk_2', title: 'Second', done: false, blockedBy: ['tsk_1'] },
     ]);
+    expect(result.sessions).toEqual([
+      {
+        name: 'crew-tsk_1-developer',
+        taskId: 'tsk_1',
+        backend: 'herdr',
+        state: 'working',
+        dead: false,
+      },
+    ]);
+  });
+});
+
+describe('sessions', () => {
+  it('renders live sessions with their state', () => {
+    const snapshot = buildShellSnapshot(
+      input({
+        sessions: [
+          {
+            name: 'crew-tsk_1-developer',
+            taskId: 'tsk_1',
+            backend: 'herdr',
+            state: 'working',
+            dead: false,
+          },
+        ],
+      }),
+    );
+
+    const text = renderShellSnapshot(snapshot);
+    expect(text).toContain('Sessions (1):');
+    expect(text).toContain('crew-tsk_1-developer · herdr · working');
   });
 });
 

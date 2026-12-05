@@ -1,5 +1,6 @@
 import type { TaskState } from '../core/types';
 import type { CaptainBrief } from './captain';
+import type { SessionInfo } from './session/types';
 
 /**
  * Phase of the crew shell, derived from the activity the engine already exposes:
@@ -47,6 +48,15 @@ export interface ShellTodoItem {
   blockedBy: string[];
 }
 
+/** A live agent session as the shell shows it. */
+export interface ShellSession {
+  name: string;
+  taskId: string | null;
+  backend: 'tmux' | 'herdr';
+  state: string;
+  dead: boolean;
+}
+
 /** Plain data the shell renders. Decoupled from the store for easy tests. */
 export interface ShellInput {
   generatedAt: string;
@@ -57,6 +67,7 @@ export interface ShellInput {
   projects: ShellProject[];
   lease: ShellLease | null;
   plan: ShellTodoItem[];
+  sessions: ShellSession[];
 }
 
 export interface ShellSnapshot extends ShellInput {
@@ -144,11 +155,15 @@ export function buildShellSnapshot(input: ShellInput): ShellSnapshot {
     projects: [...input.projects],
     lease: input.lease,
     plan: [...input.plan],
+    sessions: [...input.sessions],
   };
 }
 
 /** Adapts the captain brief onto the shell input without re-deriving its data. */
-export function shellInputFromBrief(brief: CaptainBrief): ShellInput {
+export function shellInputFromBrief(
+  brief: CaptainBrief,
+  sessions: SessionInfo[] = [],
+): ShellInput {
   return {
     generatedAt: brief.generatedAt,
     counts: brief.counts,
@@ -173,6 +188,13 @@ export function shellInputFromBrief(brief: CaptainBrief): ShellInput {
       title: task.title,
       done: task.state === 'done',
       blockedBy: task.dependsOn,
+    })),
+    sessions: sessions.map((session) => ({
+      name: session.name,
+      taskId: session.taskId,
+      backend: session.backend,
+      state: session.agentState ?? (session.dead ? 'dead' : 'idle'),
+      dead: session.dead,
     })),
   };
 }
@@ -216,6 +238,14 @@ export function renderShellSnapshot(snapshot: ShellSnapshot): string {
       const blocked =
         item.blockedBy.length > 0 ? ` (after ${item.blockedBy.join(', ')})` : '';
       lines.push(`  [${check}] ${item.taskId} ${item.title}${blocked}`);
+    }
+  }
+
+  if (snapshot.sessions.length > 0) {
+    lines.push('', `Sessions (${snapshot.sessions.length}):`);
+    for (const session of snapshot.sessions) {
+      const state = session.dead ? `${session.state} (dead)` : session.state;
+      lines.push(`  ${session.name} · ${session.backend} · ${state}`);
     }
   }
 
