@@ -11,6 +11,7 @@ import { runCaptainTurn } from '../app/captain-run';
 import type { CaptainTurn } from '../app/captain-prompt';
 import { mergeTask } from '../app/merge';
 import { startUiServer } from '../app/ui';
+import { buildShellSnapshot, renderShellSnapshot, shellInputFromBrief } from '../app/shell';
 import {
   buildServiceDefinition,
   detectServiceManager,
@@ -2416,6 +2417,22 @@ function buildProgram(): Command {
         return;
       }
       console.log(renderProgress(progress));
+    });
+
+  program
+    .command('shell')
+    .description('show the crew shell snapshot: phase, attention, agents and counts')
+    .option('--limit <n>', 'number of recent tasks to include', Number, 20)
+    .action(async (options: { limit: number }) => {
+      const limit = Math.max(1, Math.min(options.limit ?? 20, 100));
+      const snapshot = await withStore((store) =>
+        buildShellSnapshot(shellInputFromBrief(buildCaptainBrief(store, { limit }))),
+      );
+      if (globalOptions().json) {
+        printJson(snapshot);
+        return;
+      }
+      console.log(renderShellSnapshot(snapshot));
     });
 
   program
