@@ -39,6 +39,14 @@ export interface ShellFocus {
   role: string;
 }
 
+/** One line of the live plan, rendered as a checklist. */
+export interface ShellTodoItem {
+  taskId: string;
+  title: string;
+  done: boolean;
+  blockedBy: string[];
+}
+
 /** Plain data the shell renders. Decoupled from the store for easy tests. */
 export interface ShellInput {
   generatedAt: string;
@@ -48,6 +56,7 @@ export interface ShellInput {
   attention: ShellAttention[];
   projects: ShellProject[];
   lease: ShellLease | null;
+  plan: ShellTodoItem[];
 }
 
 export interface ShellSnapshot extends ShellInput {
@@ -134,6 +143,7 @@ export function buildShellSnapshot(input: ShellInput): ShellSnapshot {
     attention: [...input.attention],
     projects: [...input.projects],
     lease: input.lease,
+    plan: [...input.plan],
   };
 }
 
@@ -158,6 +168,12 @@ export function shellInputFromBrief(brief: CaptainBrief): ShellInput {
       yolo: project.yolo,
     })),
     lease: brief.lease,
+    plan: brief.tasks.map((task) => ({
+      taskId: task.taskId,
+      title: task.title,
+      done: task.state === 'done',
+      blockedBy: task.dependsOn,
+    })),
   };
 }
 
@@ -190,6 +206,16 @@ export function renderShellSnapshot(snapshot: ShellSnapshot): string {
     lines.push('', `Agents (${snapshot.activeRuns.length}):`);
     for (const run of snapshot.activeRuns) {
       lines.push(`  ${run.taskId} · ${run.role}`);
+    }
+  }
+
+  if (snapshot.plan.length > 0) {
+    lines.push('', `Plan (${snapshot.plan.length}):`);
+    for (const item of snapshot.plan) {
+      const check = item.done ? 'x' : ' ';
+      const blocked =
+        item.blockedBy.length > 0 ? ` (after ${item.blockedBy.join(', ')})` : '';
+      lines.push(`  [${check}] ${item.taskId} ${item.title}${blocked}`);
     }
   }
 

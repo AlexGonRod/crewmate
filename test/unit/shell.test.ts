@@ -17,6 +17,7 @@ function input(overrides: Partial<ShellInput> = {}): ShellInput {
     attention: [],
     projects: [],
     lease: null,
+    plan: [],
     ...overrides,
   };
 }
@@ -161,7 +162,10 @@ describe('shellInputFromBrief', () => {
       attention: [
         { taskId: 'tsk_2', title: 'Blocked', state: 'blocked', reason: 'blocked', question: null },
       ],
-      tasks: [],
+      tasks: [
+        { taskId: 'tsk_1', title: 'First', state: 'done', dependsOn: [] },
+        { taskId: 'tsk_2', title: 'Second', state: 'queued', dependsOn: ['tsk_1'] },
+      ],
     } as unknown as CaptainBrief;
 
     const result = shellInputFromBrief(brief);
@@ -173,5 +177,26 @@ describe('shellInputFromBrief', () => {
       delivery: 'local-only',
       yolo: true,
     });
+    expect(result.plan).toEqual([
+      { taskId: 'tsk_1', title: 'First', done: true, blockedBy: [] },
+      { taskId: 'tsk_2', title: 'Second', done: false, blockedBy: ['tsk_1'] },
+    ]);
+  });
+});
+
+describe('plan todo', () => {
+  it('renders the plan as a checklist with dependencies', () => {
+    const snapshot = buildShellSnapshot(
+      input({
+        plan: [
+          { taskId: 'tsk_1', title: 'First', done: true, blockedBy: [] },
+          { taskId: 'tsk_2', title: 'Second', done: false, blockedBy: ['tsk_1'] },
+        ],
+      }),
+    );
+
+    const text = renderShellSnapshot(snapshot);
+    expect(text).toContain('[x] tsk_1 First');
+    expect(text).toContain('[ ] tsk_2 Second (after tsk_1)');
   });
 });
