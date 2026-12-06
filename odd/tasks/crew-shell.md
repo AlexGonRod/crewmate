@@ -21,7 +21,7 @@ Superficie de terminal unificada para el capitán: un solo cuadro con transcript
 | T5 | S1 | inline | f6a32cb — sesiones vivas junto a los agentes |
 | T6 | S1 | inline | 8f834c2 + 68e11f2 — acciones del inbox de atención (modelo, comandos y parser con tests) |
 | T7 | S1 | inline | 3d2927a — panel de review en el snapshot |
-| T8 | S4 | inline | pendiente — borrar las superficies de lectura que el shell reemplace |
+| T8 | S4 | inline | diferido — borrar las superficies de lectura que el shell reemplace (la persona decidió esperar al REPL) |
 
 ## Log
 
@@ -35,3 +35,4 @@ Superficie de terminal unificada para el capitán: un solo cuadro con transcript
 - **L8** — T6: el modelo de acciones (`ShellActionKind`, `ShellAction`, `attentionCommand`, `parseShellAction`) ya vivía en `8f834c2`; se cierra con 45 líneas de tests en `68e11f2` que fijan el mapeo de cada estado a su comando y el contrato del parser.
 - **L9** — T7 añade `ShellReviewItem` y la sección Review derivada de `brief.tasks` (risk/ci/tester/pr/advisories); 50 líneas de código y 46 de tests en `3d2927a`.
 - **L10** — Deuda: `src/app/shell.ts` y `test/unit/shell.test.ts` superan el límite `max-lines` (200) desde el commit previo `8f834c2`; se añaden a la lista de excepción de `eslint.config.js` como backlog de extracción (partir en un PR aparte, con tests en verde).
+- **L11** — Persona (decisión): "Diferir T8 (no borrar nada aún)". El shell es un snapshot, no un REPL, así que borrar `crew brief`/`crew status` perdería funcionalidad. T8 queda en backlog hasta que exista el REPL o el render vivo.
