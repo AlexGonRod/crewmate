@@ -57,6 +57,19 @@ export interface ShellSession {
   dead: boolean;
 }
 
+/** One task waiting on or carrying review evidence. */
+export interface ShellReviewItem {
+  taskId: string;
+  title: string;
+  state: TaskState;
+  /** Risk level the engine assessed, when it had a change to assess. */
+  risk: string | null;
+  ci: string | null;
+  tester: string | null;
+  pr: string | null;
+  advisories: number;
+}
+
 /** Plain data the shell renders. Decoupled from the store for easy tests. */
 export interface ShellInput {
   generatedAt: string;
@@ -68,6 +81,7 @@ export interface ShellInput {
   lease: ShellLease | null;
   plan: ShellTodoItem[];
   sessions: ShellSession[];
+  reviews: ShellReviewItem[];
 }
 
 export interface ShellSnapshot extends ShellInput {
@@ -156,6 +170,7 @@ export function buildShellSnapshot(input: ShellInput): ShellSnapshot {
     lease: input.lease,
     plan: [...input.plan],
     sessions: [...input.sessions],
+    reviews: [...input.reviews],
   };
 }
 
@@ -196,6 +211,18 @@ export function shellInputFromBrief(
       state: session.agentState ?? (session.dead ? 'dead' : 'idle'),
       dead: session.dead,
     })),
+    reviews: brief.tasks
+      .filter((task) => task.state === 'review' || task.state === 'delivering' || task.pr !== null)
+      .map((task) => ({
+        taskId: task.taskId,
+        title: task.title,
+        state: task.state,
+        risk: task.risk?.level ?? null,
+        ci: task.ci?.state ?? null,
+        tester: task.tester?.verdict ?? null,
+        pr: task.pr?.state ?? null,
+        advisories: Array.isArray(task.advisories) ? task.advisories.length : 0,
+      })),
   };
 }
 
@@ -267,6 +294,29 @@ export function renderShellSnapshot(snapshot: ShellSnapshot): string {
         lines.push(`    Q: ${item.question}`);
       }
       lines.push(`    → ${attentionCommand(item)}`);
+    }
+  }
+
+  if (snapshot.reviews.length > 0) {
+    lines.push('', `Review (${snapshot.reviews.length}):`);
+    for (const item of snapshot.reviews) {
+      const parts = [`${item.taskId} ${item.title}`];
+      if (item.risk) {
+        parts.push(`risk ${item.risk}`);
+      }
+      if (item.ci) {
+        parts.push(`ci ${item.ci}`);
+      }
+      if (item.tester) {
+        parts.push(`tester ${item.tester}`);
+      }
+      if (item.pr) {
+        parts.push(`pr ${item.pr}`);
+      }
+      if (item.advisories > 0) {
+        parts.push(`${item.advisories} advisory`);
+      }
+      lines.push(`  ${parts.join(' · ')}`);
     }
   }
 

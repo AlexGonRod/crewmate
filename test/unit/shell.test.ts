@@ -19,6 +19,7 @@ function input(overrides: Partial<ShellInput> = {}): ShellInput {
     lease: null,
     plan: [],
     sessions: [],
+    reviews: [],
     ...overrides,
   };
 }
@@ -242,5 +243,95 @@ describe('plan todo', () => {
     const text = renderShellSnapshot(snapshot);
     expect(text).toContain('[x] tsk_1 First');
     expect(text).toContain('[ ] tsk_2 Second (after tsk_1)');
+  });
+});
+
+describe('review panel', () => {
+  it('renders the review evidence of a task waiting for review', () => {
+    const snapshot = buildShellSnapshot(
+      input({
+        reviews: [
+          {
+            taskId: 'tsk_9',
+            title: 'Ship it',
+            state: 'review',
+            risk: 'medium',
+            ci: 'passed',
+            tester: 'approved',
+            pr: 'open',
+            advisories: 1,
+          },
+        ],
+      }),
+    );
+
+    const text = renderShellSnapshot(snapshot);
+    expect(text).toContain('Review (1):');
+    expect(text).toContain(
+      'tsk_9 Ship it · risk medium · ci passed · tester approved · pr open · 1 advisory',
+    );
+  });
+
+  it('maps review evidence from the captain brief', () => {
+    const brief = {
+      generatedAt: '2026-12-05T00:00:00.000Z',
+      memory: [],
+      lease: null,
+      projects: [],
+      counts: {},
+      totalTasks: 1,
+      activeRuns: [],
+      attention: [],
+      tasks: [
+        {
+          taskId: 'tsk_9',
+          title: 'Ship it',
+          state: 'review',
+          stage: 'review',
+          deliveryMode: 'pr',
+          risk: {
+            level: 'high',
+            score: 9,
+            reasons: [],
+            change: { files: 1, additions: 2, deletions: 0, paths: [] },
+          },
+          verification: { state: 'passed', passed: 1, failed: 0, total: 1 },
+          ci: { state: 'passed', summary: 'ok', url: 'https://ci' },
+          tester: {
+            verdict: 'approved',
+            status: 'passed',
+            findings: 0,
+            blocking: 0,
+            warnings: 0,
+            summary: 'ok',
+          },
+          reviewRoute: null,
+          advisories: [],
+          pr: { url: 'https://pr', state: 'open' },
+          scout: null,
+          attempts: 1,
+          nextAttemptAt: null,
+          lastError: null,
+          dependsOn: [],
+          commitSha: 'abc',
+          location: { where: 'local', host: null, path: null },
+          updatedAt: 'now',
+        },
+      ],
+    } as unknown as CaptainBrief;
+
+    const result = shellInputFromBrief(brief);
+    expect(result.reviews).toEqual([
+      {
+        taskId: 'tsk_9',
+        title: 'Ship it',
+        state: 'review',
+        risk: 'high',
+        ci: 'passed',
+        tester: 'approved',
+        pr: 'open',
+        advisories: 0,
+      },
+    ]);
   });
 });
