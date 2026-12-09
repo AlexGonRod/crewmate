@@ -17,24 +17,61 @@ function input(overrides: Partial<ShellInput> = {}): ShellInput {
     attention: [],
     projects: [],
     lease: null,
+    plan: [],
+    sessions: [],
     ...overrides,
   };
 }
 
 describe('derivePhase', () => {
-  it('reports implementing while a run is active', () => {
-    expect(derivePhase(input({ counts: { running: 1 } })).phase).toBe('implementing');
-    expect(derivePhase(input({ activeRuns: [{ taskId: 'tsk_1', role: 'developer' }] })).phase).toBe(
-      'implementing',
+  it('reports implementing with the developer as focus', () => {
+    const result = derivePhase(
+      input({ activeRuns: [{ taskId: 'tsk_1', role: 'developer' }] }),
     );
+    expect(result.phase).toBe('implementing');
+    expect(result.focus).toEqual({ taskId: 'tsk_1', role: 'developer' });
   });
 
-  it('reports review when tasks wait for review', () => {
-    expect(derivePhase(input({ counts: { review: 1 } })).phase).toBe('review');
+  it('reports implementing while a task is running even without a run snapshot', () => {
+    expect(derivePhase(input({ counts: { running: 1 } })).phase).toBe('implementing');
+  });
+
+  it('reports verifying with the tester as focus', () => {
+    const result = derivePhase(
+      input({
+        activeRuns: [
+          { taskId: 'tsk_1', role: 'developer' },
+          { taskId: 'tsk_2', role: 'tester' },
+        ],
+      }),
+    );
+    expect(result.phase).toBe('verifying');
+    expect(result.focus).toEqual({ taskId: 'tsk_2', role: 'tester' });
+  });
+
+  it('reports review and focuses the task waiting for review', () => {
+    const result = derivePhase(
+      input({
+        counts: { review: 1 },
+        attention: [
+          {
+            taskId: 'tsk_3',
+            title: 'Ship it',
+            state: 'review',
+            reason: 'ready for review and acceptance',
+            question: null,
+          },
+        ],
+      }),
+    );
+    expect(result.phase).toBe('review');
+    expect(result.focus).toEqual({ taskId: 'tsk_3', role: 'review' });
   });
 
   it('reports planning when tasks are queued', () => {
-    expect(derivePhase(input({ counts: { queued: 2 } })).phase).toBe('planning');
+    const result = derivePhase(input({ counts: { queued: 2 } }));
+    expect(result.phase).toBe('planning');
+    expect(result.focus).toBeNull();
   });
 
   it('reports idle when nothing is active', () => {
@@ -43,7 +80,7 @@ describe('derivePhase', () => {
 });
 
 describe('buildShellSnapshot', () => {
-  it('carries attention, agents and phase into the snapshot', () => {
+  it('carries attention, agents, phase and focus into the snapshot', () => {
     const snapshot = buildShellSnapshot(
       input({
         counts: { running: 1 },
@@ -62,13 +99,14 @@ describe('buildShellSnapshot', () => {
     );
 
     expect(snapshot.phase).toBe('implementing');
+    expect(snapshot.focus).toEqual({ taskId: 'tsk_1', role: 'developer' });
     expect(snapshot.activeRuns).toEqual([{ taskId: 'tsk_1', role: 'developer' }]);
     expect(snapshot.attention[0]?.question).toBe('Which database?');
   });
 });
 
 describe('renderShellSnapshot', () => {
-  it('renders the header, the phase and the attention inbox', () => {
+  it('renders the header, the phase, the focus and the attention inbox', () => {
     const snapshot = buildShellSnapshot(
       input({
         counts: { review: 1 },
@@ -91,6 +129,7 @@ describe('renderShellSnapshot', () => {
     const text = renderShellSnapshot(snapshot);
     expect(text).toContain('crew shell');
     expect(text).toContain('Phase: review');
+    expect(text).toContain('Focus: tsk_1 · review');
     expect(text).toContain('tsk_1 [review] Ship it');
   });
 });
@@ -124,10 +163,25 @@ describe('shellInputFromBrief', () => {
       attention: [
         { taskId: 'tsk_2', title: 'Blocked', state: 'blocked', reason: 'blocked', question: null },
       ],
-      tasks: [],
+      tasks: [
+        { taskId: 'tsk_1', title: 'First', state: 'done', dependsOn: [] },
+        { taskId: 'tsk_2', title: 'Second', state: 'queued', dependsOn: ['tsk_1'] },
+      ],
     } as unknown as CaptainBrief;
 
-    const result = shellInputFromBrief(brief);
+    const result = shellInputFromBrief(brief, [
+      {
+        name: 'crew-tsk_1-developer',
+        taskId: 'tsk_1',
+        command: 'codex',
+        createdAt: null,
+        dead: false,
+        exitCode: null,
+        backend: 'herdr',
+        agentState: 'working',
+        attach: 'herdr attach crew-tsk_1-developer',
+      },
+    ]);
 
     expect(result.activeRuns).toEqual([{ taskId: 'tsk_1', role: 'developer' }]);
     expect(result.projects[0]).toEqual({
@@ -136,5 +190,57 @@ describe('shellInputFromBrief', () => {
       delivery: 'local-only',
       yolo: true,
     });
+    expect(result.plan).toEqual([
+      { taskId: 'tsk_1', title: 'First', done: true, blockedBy: [] },
+      { taskId: 'tsk_2', title: 'Second', done: false, blockedBy: ['tsk_1'] },
+    ]);
+    expect(result.sessions).toEqual([
+      {
+        name: 'crew-tsk_1-developer',
+        taskId: 'tsk_1',
+        backend: 'herdr',
+        state: 'working',
+        dead: false,
+      },
+    ]);
+  });
+});
+
+describe('sessions', () => {
+  it('renders live sessions with their state', () => {
+    const snapshot = buildShellSnapshot(
+      input({
+        sessions: [
+          {
+            name: 'crew-tsk_1-developer',
+            taskId: 'tsk_1',
+            backend: 'herdr',
+            state: 'working',
+            dead: false,
+          },
+        ],
+      }),
+    );
+
+    const text = renderShellSnapshot(snapshot);
+    expect(text).toContain('Sessions (1):');
+    expect(text).toContain('crew-tsk_1-developer · herdr · working');
+  });
+});
+
+describe('plan todo', () => {
+  it('renders the plan as a checklist with dependencies', () => {
+    const snapshot = buildShellSnapshot(
+      input({
+        plan: [
+          { taskId: 'tsk_1', title: 'First', done: true, blockedBy: [] },
+          { taskId: 'tsk_2', title: 'Second', done: false, blockedBy: ['tsk_1'] },
+        ],
+      }),
+    );
+
+    const text = renderShellSnapshot(snapshot);
+    expect(text).toContain('[x] tsk_1 First');
+    expect(text).toContain('[ ] tsk_2 Second (after tsk_1)');
   });
 });
