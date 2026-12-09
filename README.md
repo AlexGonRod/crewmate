@@ -50,8 +50,8 @@ Fases 0, 1 y 2 completadas:
   PR.
 - Agente falso con escenarios de desarrollador y tester.
 - CLI con salida humana y `--json`.
-- Capa capitán: instrucciones `AGENTS.md` instalables y briefing compacto con
-  riesgo, CI y decisiones pendientes.
+- Capa capitán: comando `/crew` instalable y briefing compacto con riesgo, CI y
+  decisiones pendientes.
 - Event log append-only y `doctor`.
 - Tests unitarios y e2e.
 - Paquete npm instalable con binario `crew`.
@@ -164,7 +164,7 @@ crew task clean tsk_... --force
 | `crew plan validate <file>` | Valida un plan y muestra los grupos de ejecución y avisos |
 | `crew plan apply <file> [--project <ref>] [--queue] [--delivery <modo>]` | Crea las tareas del plan, registra sus dependencias y opcionalmente las encola |
 | `crew captain brief [--project <ref>] [--limit <n>]` | Briefing para el capitán: proyectos, estado, riesgo y lo que requiere decisión humana |
-| `crew captain init [--force]` | Escribe las instrucciones `AGENTS.md` del capitán en el repositorio |
+| `crew captain init [--force] [--global] [--agents]` | Escribe el comando `/crew` (o el `AGENTS.md` del capitán con `--agents`) |
 | `crew role list` / `crew role show <rol>` / `crew role init <rol>` | Contratos de rol (developer, tester, scout, captain) y de dónde salen |
 | `crew daemon reconcile [--stale-after <s>] [--requeue] [--max-attempts <n>] [--backoff <s>]` | Marca runs muertos como perdidos y falla o reencola sus tareas |
 | `crew report --task <id> --run <id> [--file <path\|->] [--status <s>] [--summary <t>]` | Registra un reporte |
@@ -520,7 +520,8 @@ crew --json role init tester           # lo escribe en el proyecto, para editarl
 
 Un proyecto puede cambiar el contrato de un rol con
 `crew role init <rol>`: lo escribe en `.crew/roles/<rol>.md` y ese manda
-sobre el del motor.
+sobre el del motor. El capitán se edita igual (`crew role init captain`), sin
+convertir el repositorio en capitán por defecto (ADR 0050).
 
 Ver ADR 0034.
 
@@ -871,8 +872,11 @@ pnpm crew ask "añade un endpoint de salud, con tests" --follow
 # Multi-turno; /exit para salir
 pnpm crew chat
 
-# Instalar las instrucciones del capitán en el repositorio
+# Instalar el comando /crew en el repositorio
 pnpm crew captain init
+
+# O en la configuración global de OpenCode, para todos los repos
+pnpm crew captain init --global
 
 # Contexto compacto antes de decidir
 pnpm crew --json captain brief
@@ -888,11 +892,19 @@ como `engine`, no como persona) para que el capitán cuente el resultado y
 responda las preguntas de los workers con `task answer --text`. El capitán
 sigue sin fusionar. Ver ADRs 0034, 0035 y 0036.
 
-`captain init` escribe un `AGENTS.md` con las reglas: todo cambio pasa por
-`crew task create`/`run`, nunca se editan los worktrees, se consulta el estado
-antes de actuar, se escalan solo las decisiones reales y no se mergea sin
-comprobar política, CI, verificación y veredicto del tester. No sobrescribe un
-`AGENTS.md` existente salvo con `--force`.
+`captain init` instala el comando `/crew` de OpenCode en
+`.opencode/commands/crew.md` (o en `~/.config/opencode/commands/crew.md` con
+`--global`). El capitán es opt-in: el comando carga el contrato y activa el
+flujo solo en la sesión en la que lo escribes. No sobrescribe un comando
+existente salvo con `--force`.
+
+Con `--agents` escribe en su lugar un `AGENTS.md`, que el harness lee en todas
+las sesiones y por tanto convierte el repositorio entero en capitán por defecto.
+Úsalo solo si eso es lo que quieres.
+
+El contrato del capitán se edita con `crew role init captain`, que escribe
+`.crew/roles/captain.md`; un `AGENTS.md` que empiece por `# Captain (crew)` se
+sigue leyendo como compatibilidad.
 
 `captain brief` devuelve proyectos (rama, forge, entrega, auto-merge, CI y
 comandos de verificación), conteo de tareas por estado, lease, runs activos, las

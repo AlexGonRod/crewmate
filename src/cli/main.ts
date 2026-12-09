@@ -6,6 +6,7 @@ import { Command, CommanderError } from 'commander';
 import pc from 'picocolors';
 import { runDaemon, type DaemonTaskResult } from '../app/daemon';
 import { buildCaptainBrief, writeCaptainInstructions } from '../app/captain';
+import { writeCaptainCommand } from '../app/captain-command';
 import { runCaptainTurn } from '../app/captain-run';
 import type { CaptainTurn } from '../app/captain-prompt';
 import { mergeTask } from '../app/merge';
@@ -1868,7 +1869,7 @@ function buildProgram(): Command {
 
   const captain = program
     .command('captain')
-    .description('captain helpers: briefing and AGENTS.md instructions');
+    .description('captain helpers: briefing and the opt-in /crew command');
 
   captain
     .command('brief')
@@ -1944,17 +1945,28 @@ function buildProgram(): Command {
 
   captain
     .command('init')
-    .description('write the captain AGENTS.md instructions in the current repository')
-    .option('--force', 'overwrite an existing AGENTS.md')
-    .action((options: { force?: boolean }) => {
-      const result = writeCaptainInstructions(process.cwd(), { force: options.force });
+    .description('write the /crew command in the current repository (or globally with --global)')
+    .option('--force', 'overwrite an existing command')
+    .option('--global', 'write to ~/.config/opencode/commands/crew.md')
+    .option('--agents', 'write the captain AGENTS.md instead (crew runs by default in every session)')
+    .action((options: { force?: boolean; global?: boolean; agents?: boolean }) => {
+      if (options.agents && options.global) {
+        throw new CrewError(
+          'CAPTAIN_INIT_CONFLICT',
+          '--agents writes a project AGENTS.md; it cannot be combined with --global',
+        );
+      }
+      const target = options.agents
+        ? writeCaptainInstructions(process.cwd(), { force: options.force })
+        : writeCaptainCommand(process.cwd(), {
+            force: options.force,
+            global: options.global,
+          });
       if (globalOptions().json) {
-        printJson(result);
+        printJson(target);
       } else {
         console.log(
-          result.created
-            ? `Wrote ${result.path}`
-            : `Overwrote ${result.path}`,
+          target.created ? `Wrote ${target.path}` : `Overwrote ${target.path}`,
         );
       }
     });
@@ -3059,7 +3071,7 @@ function buildProgram(): Command {
   role
     .command('show')
     .description('print the contract of a role')
-    .argument('<role>', 'developer, tester or scout')
+    .argument('<role>', 'developer, tester, scout or captain')
     .option('--project <ref>', 'use the contract of a registered project')
     .action(async (roleName: string, options: { project?: string }) => {
       const contract = roleName as RoleContract;
@@ -3095,7 +3107,7 @@ function buildProgram(): Command {
   role
     .command('init')
     .description('write a role contract in the current repository so it can be edited')
-    .argument('<role>', 'developer, tester or scout')
+    .argument('<role>', 'developer, tester, scout or captain')
     .option('--force', 'overwrite an existing contract')
     .action((roleName: string, options: { force?: boolean }) => {
       const contract = roleName as RoleContract;
@@ -3103,12 +3115,6 @@ function buildProgram(): Command {
         throw new CrewError(
           'ROLE_UNKNOWN',
           `Unknown role: ${roleName}. Known roles: ${ROLE_CONTRACTS.join(', ')}`,
-        );
-      }
-      if (contract === 'captain') {
-        throw new CrewError(
-          'ROLE_CAPTAIN_INIT',
-          'The captain contract is the AGENTS.md of the repository: use `crew captain init`',
         );
       }
       const target = roleAgentsPath(process.cwd(), contract);
