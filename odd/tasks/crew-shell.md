@@ -18,10 +18,10 @@ Superficie de terminal unificada para el capitán: un solo cuadro con transcript
 | T2 | S1, S3 | inline | ff51550 — comando `crew shell` snapshot (`--json`) |
 | T3 | S1 | inline | 8805aa9 — fase y foco desde la actividad viva |
 | T4 | S1 | inline | 59f045d — plan como checklist vivo |
-| T5 | S1 | inline | pendiente — agentes en vivo desde runs/sesiones |
-| T6 | S1 | inline | pendiente — acciones del inbox de atención |
-| T7 | S1 | inline | pendiente — panel de review |
-| T8 | S4 | inline | pendiente — borrar las superficies de lectura que el shell reemplace |
+| T5 | S1 | inline | f6a32cb — sesiones vivas junto a los agentes |
+| T6 | S1 | inline | 8f834c2 + 68e11f2 — acciones del inbox de atención (modelo, comandos y parser con tests) |
+| T7 | S1 | inline | 3d2927a — panel de review en el snapshot |
+| T8 | S4 | inline | diferido — borrar las superficies de lectura que el shell reemplace (la persona decidió esperar al REPL) |
 
 ## Log
 
@@ -31,3 +31,9 @@ Superficie de terminal unificada para el capitán: un solo cuadro con transcript
 - **L4** — Slice: el árbol está apilado sobre `feat/captain-command`. T1+T2 suman 348 líneas propias (331+17); la rama `feat/crew-shell` difiere de `origin/main` en 3 commits / 871 líneas incluyendo el commit previo del capitán. Boundary de entrega: T2.
 - **L5** — T3 añade la fase `verifying` y un `focus` (taskId + rol) derivado de runs vivos y del inbox; 98 líneas propias, 9 tests.
 - **L6** — T4 añade el plan como checklist (`ShellTodoItem`), derivado de `brief.tasks`; 52 líneas propias, 10 tests.
+- **L7** — T5 añade `ShellSession` y la sección Sessions (estado/backend/dead) desde `listAllSessions()`; 87 líneas propias, 11 tests.
+- **L8** — T6: el modelo de acciones (`ShellActionKind`, `ShellAction`, `attentionCommand`, `parseShellAction`) ya vivía en `8f834c2`; se cierra con 45 líneas de tests en `68e11f2` que fijan el mapeo de cada estado a su comando y el contrato del parser.
+- **L9** — T7 añade `ShellReviewItem` y la sección Review derivada de `brief.tasks` (risk/ci/tester/pr/advisories); 50 líneas de código y 46 de tests en `3d2927a`.
+- **L10** — Deuda: `src/app/shell.ts` y `test/unit/shell.test.ts` superan el límite `max-lines` (200) desde el commit previo `8f834c2`; se añaden a la lista de excepción de `eslint.config.js` como backlog de extracción (partir en un PR aparte, con tests en verde).
+- **L11** — Persona (decisión): "Diferir T8 (no borrar nada aún)". El shell es un snapshot, no un REPL, así que borrar `crew brief`/`crew status` perdería funcionalidad. T8 queda en backlog hasta que exista el REPL o el render vivo.
+- **L12** — Entrega en slices (stacked). Ramas locales: `slice/01-captain-command` (98917ac, 523 líneas: 469+/54-), `slice/02-shell-snapshot` (ff51550, 348+), `slice/03-shell-live` (f6a32cb, 245+/29-), `slice/04-shell-review` (62c347d, 243+/4-). Orden: cada PR apunta a la rama anterior; `slice/01` apunta a `origin/main` (19e97c2). `slice/01` supera el presupuesto de ~400 (523) porque incluye el ADR y la guía; partirlo exige reescribir `98917ac` (docs y código mezclados), así que se reporta como overage para excepción de tamaño o para un PR de docs posterior. El push y la apertura de PRs quedan a decisión de la persona.
