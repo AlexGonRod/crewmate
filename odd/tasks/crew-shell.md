@@ -21,7 +21,7 @@ Superficie de terminal unificada para el capitán: un solo cuadro con transcript
 | T5 | S1 | inline | f6a32cb — sesiones vivas junto a los agentes |
 | T6 | S1 | inline | 8f834c2 + 68e11f2 — acciones del inbox de atención (modelo, comandos y parser con tests) |
 | T7 | S1 | inline | 3d2927a — panel de review en el snapshot |
-| T8 | S4 | inline | diferido — borrar las superficies de lectura que el shell reemplace (la persona decidió esperar al REPL) |
+| T8 | S4 | inline | hecho — eliminados `crew status` y `crew captain brief`; prompts y docs apuntan a `crew shell` |
 
 ## Log
 
@@ -38,3 +38,4 @@ Superficie de terminal unificada para el capitán: un solo cuadro con transcript
 - **L11** — Persona (decisión): "Diferir T8 (no borrar nada aún)". El shell es un snapshot, no un REPL, así que borrar `crew brief`/`crew status` perdería funcionalidad. T8 queda en backlog hasta que exista el REPL o el render vivo.
 - **L12** — Entrega en slices (stacked). Ramas locales: `slice/01-captain-command` (98917ac, 523 líneas: 469+/54-), `slice/02-shell-snapshot` (ff51550, 348+), `slice/03-shell-live` (f6a32cb, 245+/29-), `slice/04-shell-review` (62c347d, 243+/4-). Orden: cada PR apunta a la rama anterior; `slice/01` apunta a `origin/main` (19e97c2). `slice/01` supera el presupuesto de ~400 (523) porque incluye el ADR y la guía; partirlo exige reescribir `98917ac` (docs y código mezclados), así que se reporta como overage para excepción de tamaño o para un PR de docs posterior. El push y la apertura de PRs quedan a decisión de la persona.
 - **L13** — Entrega completada: la pila se fusionó a `main` por squash en orden — #13 `81fe348`, #14 `75cb723`, #15 `bb0aa4f`, #16 `68d8da5`. Retargetear cada slice a `main` tras el squash dio conflictos `add/add` en `odd/tasks/crew-shell.md`, `src/app/shell.ts`, `src/cli/main.ts` y `test/unit/shell.test.ts`; se resolvieron mergeando `main` dentro de cada slice a favor del árbol de la slice (verificado idéntico al tip previo) y push normal, sin force-push. Decisión de la persona: registrar la entrega y actualizar `feat/crew-shell`.
+- **L14** — Persona autoriza T8 ("borrar crew brief y crew status") pese a L11. Se eliminan los comandos `crew status` y `crew captain brief` de `src/cli/main.ts`; `captain-prompt.ts` y `role-agents.ts` pasan a `crew shell`; los tests e2e de ambas superficies se retiran (el de aceptación verifica `counts.review` por `shell --json`); README y guía actualizados. `pnpm run typecheck`, `pnpm run lint` y `pnpm test` verdes (72 archivos / 545 tests; `verify.test.ts` falló una vez por carrera del log y pasa aislado y en la suite completa). Sin commit: ruta pequeña, queda a decisión de la persona.

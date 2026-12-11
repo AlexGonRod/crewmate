@@ -46,7 +46,7 @@ Fases 0, 1 y 2 completadas:
 - Los leases de procesos muertos se pueden tomar de inmediato: un daemon que
   muere no bloquea el siguiente más de un instante.
 - Clasificación de riesgo por cambio con reglas explícitas y resumen reutilizable
-  (`task show` y `crew status`) con riesgo, CI, verificación, tester y estado del
+  (`task show` y `crew shell`) con riesgo, CI, verificación, tester y estado del
   PR.
 - Agente falso con escenarios de desarrollador y tester.
 - CLI con salida humana y `--json`.
@@ -160,10 +160,8 @@ crew task clean tsk_... --force
 | `crew memory sync --project <ref>` | Importa/exporta la memoria a `<repo>/.crew/memory.json` |
 | `crew memory rm <id>` | Elimina una nota de la memoria |
 | `crew progress <id> [--events <n>]` | Informa del avance de una tarea en lenguaje natural y de qué toca ahora |
-| `crew status [--limit <n>]` | Resumen global: lease, conteo por estado, runs activos y tareas recientes con riesgo y CI |
 | `crew plan validate <file>` | Valida un plan y muestra los grupos de ejecución y avisos |
 | `crew plan apply <file> [--project <ref>] [--queue] [--delivery <modo>]` | Crea las tareas del plan, registra sus dependencias y opcionalmente las encola |
-| `crew captain brief [--project <ref>] [--limit <n>]` | Briefing para el capitán: proyectos, estado, riesgo y lo que requiere decisión humana |
 | `crew captain init [--force] [--global] [--agents]` | Escribe el comando `/crew` (o el `AGENTS.md` del capitán con `--agents`) |
 | `crew role list` / `crew role show <rol>` / `crew role init <rol>` | Contratos de rol (developer, tester, scout, captain) y de dónde salen |
 | `crew daemon reconcile [--stale-after <s>] [--requeue] [--max-attempts <n>] [--backoff <s>]` | Marca runs muertos como perdidos y falla o reencola sus tareas |
@@ -347,7 +345,6 @@ pnpm crew daemon reconcile --requeue --max-attempts 3
   CI fallido son definitivos.
 - Cada reintento queda registrado con el evento `task.requeued`; la tarea
   guarda `attempts`, `next_attempt_at`, `last_error` y `retryable`.
-- `crew status` muestra cuántas tareas esperan su backoff.
 
 Ver ADR 0014.
 
@@ -635,7 +632,7 @@ crew task run tsk_... --host builder@server   # sobrescribe el host
   `ssh` son no interactivas (`BatchMode=yes`, `ConnectTimeout=10`), así que un
   host que pide contraseña falla en segundos en vez de colgar el daemon.
 - La ubicación de cada tarea (`local`, `shared` o `remote`) aparece en
-  `task show`, `task list`, `crew status`, el panel web y el briefing del
+  `task show`, `task list`, `crew shell`, el panel web y el briefing del
   capitán.
 
 Ver ADR 0026, ADR 0028 y ADR 0029.
@@ -731,7 +728,7 @@ crew memory rm mem_...
 
 - La memoria se incluye en el brief de cada agente: los workers trabajan con
   las convenciones del proyecto desde el primer prompt.
-- También aparece en `crew --json captain brief`, así que una sesión nueva
+- También aparece en el brief del capitán, así que una sesión nueva
   empieza sabiendo lo que ya se decidió.
 - Cada alta y cada baja queda en el event log (`memory.added`,
   `memory.removed`).
@@ -879,7 +876,7 @@ pnpm crew captain init
 pnpm crew captain init --global
 
 # Contexto compacto antes de decidir
-pnpm crew --json captain brief
+pnpm crew --json shell
 ```
 
 La petición de la persona viaja literal: `crew ask` la pone en el prompt, el
@@ -906,7 +903,7 @@ El contrato del capitán se edita con `crew role init captain`, que escribe
 `.crew/roles/captain.md`; un `AGENTS.md` que empiece por `# Captain (crew)` se
 sigue leyendo como compatibilidad.
 
-`captain brief` devuelve proyectos (rama, forge, entrega, auto-merge, CI y
+`crew shell` devuelve proyectos (rama, forge, entrega, auto-merge, CI y
 comandos de verificación), conteo de tareas por estado, lease, runs activos, las
 tareas recientes con riesgo, CI, verificación, tester y PR, y una lista
 `attention` con lo que necesita decisión humana (`waiting_input`, `blocked`,
@@ -939,7 +936,7 @@ verificaciones en verde y CI en verde.
 pnpm crew --json task show tsk_... | jq '.summary'
 
 # Vista global
-pnpm crew status --limit 5
+pnpm crew shell
 ```
 
 El resumen (`TaskSummary`) es el mismo que consumen la CLI, el daemon y el

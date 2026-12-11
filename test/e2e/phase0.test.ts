@@ -249,29 +249,6 @@ describe('phase 0 walking skeleton', () => {
     expect(text.stdout).toContain('Verify:');
   });
 
-  it('shows a crew status overview with risk and CI summaries', () => {
-    const id = createTask('Status overview');
-    const result = runTask(id, 'success');
-    expect(result.status, result.stderr).toBe(0);
-
-    const status = cli(['--json', 'status', '--limit', '5']);
-    expect(status.status, status.stderr).toBe(0);
-    expect(status.json.total_tasks).toBeGreaterThan(0);
-    expect(status.json.counts.review).toBeGreaterThan(0);
-    expect(status.json.active_runs).toBe(0);
-    const entry = status.json.tasks.find((task: any) => task.taskId === id);
-    expect(entry).toBeTruthy();
-    expect(entry.risk.level).toBe('low');
-    expect(entry.verification.state).toBe('passed');
-    expect(entry.ci).toBeNull();
-
-    const text = cli(['status', '--limit', '3']);
-    expect(text.status, text.stderr).toBe(0);
-    expect(text.stdout).toContain('Lease:');
-    expect(text.stdout).toContain('Recent tasks:');
-    expect(text.stdout).toContain('RISK');
-  });
-
   it('marks a crash without a report as failed', () => {
     const id = createTask('Fake crash');
     const result = runTask(id, 'crash');

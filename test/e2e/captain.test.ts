@@ -112,7 +112,7 @@ describe('captain layer', () => {
     expect(first.json.created).toBe(true);
     const instructions = readFileSync(path.join(repo, 'AGENTS.md'), 'utf8');
     expect(instructions).toContain('# Captain (crew)');
-    expect(instructions).toContain('crew --json captain brief');
+    expect(instructions).toContain('crew --json shell');
 
     const second = cli(['captain', 'init', '--agents']);
     expect(second.status).toBe(1);
@@ -131,56 +131,6 @@ describe('captain layer', () => {
       path.join(env.XDG_CONFIG_HOME as string, 'opencode', 'commands', 'crew.md'),
     );
     expect(existsSync(first.json.path)).toBe(true);
-  });
-
-  it('briefs the captain with projects, counts and what needs attention', () => {
-    const created = cli([
-      '--json',
-      'task',
-      'create',
-      '--no-request',
-      '--project',
-      'demo',
-      '--title',
-      'Captain task',
-      '--brief',
-      'Do the thing',
-      '--methodology',
-      'free',
-    ]);
-    expect(created.status, created.stderr).toBe(0);
-    const taskId = created.json.task.id as string;
-
-    const run = cli([
-      '--json',
-      'task',
-      'run',
-      taskId,
-      '--harness',
-      'fake',
-      '--env',
-      'CREW_FAKE_SCENARIO=success',
-      '--timeout',
-      '20',
-    ]);
-    expect(run.status, run.stderr).toBe(0);
-
-    const brief = cli(['--json', 'captain', 'brief']);
-    expect(brief.status, brief.stderr).toBe(0);
-    expect(brief.json.projects[0].name).toBe('demo');
-    expect(brief.json.totalTasks).toBe(1);
-    expect(brief.json.counts.review).toBe(1);
-    expect(brief.json.attention[0]).toMatchObject({
-      taskId,
-      state: 'review',
-    });
-    expect(brief.json.tasks[0].risk.level).toBe('low');
-    expect(brief.json.tasks[0].verification.state).toBe('passed');
-
-    const text = cli(['captain', 'brief']);
-    expect(text.status, text.stderr).toBe(0);
-    expect(text.stdout).toContain('Needs attention:');
-    expect(text.stdout).toContain(taskId);
   });
 
   it('applies a plan and runs the tasks respecting their dependencies', () => {
@@ -358,10 +308,6 @@ describe('captain layer', () => {
     expect(listed.json.memories).toHaveLength(1);
     expect(listed.json.memories[0].title).toBe('Use pnpm');
 
-    const brief = cli(['--json', 'captain', 'brief']);
-    expect(brief.status, brief.stderr).toBe(0);
-    expect(brief.json.memory[0].title).toBe('Use pnpm');
-
     const created = cli([
       '--json',
       'task',
@@ -431,13 +377,6 @@ describe('captain layer', () => {
     ]);
     expect(run.status, run.stderr).toBe(0);
     expect(run.json.task.state).toBe('review');
-
-    const brief = cli(['--json', 'captain', 'brief']);
-    expect(brief.status, brief.stderr).toBe(0);
-    const entry = brief.json.tasks.find(
-      (task: any) => task.taskId === created.json.task.id,
-    );
-    expect(entry.scout.summary).toContain('investigated');
   });
 
   it('runs the agent in a visible tmux session', () => {
@@ -502,14 +441,4 @@ describe('captain layer', () => {
     ).toBeUndefined();
   });
 
-  it('limits the briefing to a single project', () => {
-    const brief = cli(['--json', 'captain', 'brief', '--project', 'demo']);
-    expect(brief.status, brief.stderr).toBe(0);
-    expect(brief.json.totalTasks).toBeGreaterThan(0);
-    expect(brief.json.tasks.every((task: any) => task.taskId)).toBe(true);
-
-    const unknown = cli(['--json', 'captain', 'brief', '--project', 'nope']);
-    expect(unknown.status).toBe(1);
-    expect(unknown.stderr).toContain('PROJECT_NOT_FOUND');
-  });
 });

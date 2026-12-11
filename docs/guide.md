@@ -452,7 +452,7 @@ Si quieres que la conversación viva dentro de tu editor, instala el comando
 ```sh
 crew captain init          # escribe .opencode/commands/crew.md
 crew captain init --global # o en ~/.config/opencode/commands/crew.md
-crew captain brief         # contexto compacto para decidir
+crew shell                 # estado, plan y atención en una sola vista
 ```
 
 Escribe `/crew <petición>` y esa sesión concreta actúa como capitán. El comando
@@ -639,7 +639,7 @@ Solo lectura: resumen, tareas, gates, riesgo, CI. Bind a `127.0.0.1`.
 | Quiero… | Comando |
 | --- | --- |
 | Hablar con el capitán | `crew ask "<petición>" [--follow]` / `crew chat` |
-| Ver el estado | `crew status` |
+| Ver el estado | `crew shell` |
 | Ver una tarea (y su petición) | `crew task show <id>` |
 | Ver el progreso en lenguaje claro | `crew progress <id>` |
 | Ejecutar una tarea | `crew task run <id> --harness auto` |
