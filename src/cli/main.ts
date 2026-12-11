@@ -11,7 +11,13 @@ import { runCaptainTurn } from '../app/captain-run';
 import type { CaptainTurn } from '../app/captain-prompt';
 import { mergeTask } from '../app/merge';
 import { startUiServer } from '../app/ui';
-import { buildShellSnapshot, renderShellSnapshot, shellInputFromBrief } from '../app/shell';
+import {
+  DEFAULT_LIVE_INTERVAL_SECONDS,
+  buildShellSnapshot,
+  renderShellSnapshot,
+  runShellLive,
+  shellInputFromBrief,
+} from '../app/shell';
 import {
   buildServiceDefinition,
   detectServiceManager,
@@ -2351,25 +2357,53 @@ function buildProgram(): Command {
     .command('shell')
     .description('show the crew shell snapshot: phase, attention, agents and counts')
     .option('--limit <n>', 'number of recent tasks to include', Number, 20)
-    .action(async (options: { limit: number }) => {
-      const limit = Math.max(1, Math.min(options.limit ?? 20, 100));
-      const snapshot = await withStore((store) => {
-        let sessions: ReturnType<typeof listAllSessions>['sessions'] = [];
-        try {
-          sessions = listAllSessions().sessions;
-        } catch {
-          sessions = [];
+    .option('--live', 'keep redrawing the snapshot in place until Ctrl-C')
+    .option(
+      '--interval <seconds>',
+      'seconds between live redraws',
+      Number,
+      DEFAULT_LIVE_INTERVAL_SECONDS,
+    )
+    .action(
+      async (options: { limit: number; live?: boolean; interval?: number }) => {
+        const limit = Math.max(1, Math.min(options.limit ?? 20, 100));
+        const loadSnapshot = () =>
+          withStore((store) => {
+            let sessions: ReturnType<typeof listAllSessions>['sessions'] = [];
+            try {
+              sessions = listAllSessions().sessions;
+            } catch {
+              sessions = [];
+            }
+            return buildShellSnapshot(
+              shellInputFromBrief(buildCaptainBrief(store, { limit }), sessions),
+            );
+          });
+        if (options.live && !globalOptions().json) {
+          const controller = new AbortController();
+          const stop = (): void => controller.abort();
+          process.once('SIGINT', stop);
+          try {
+            await runShellLive({
+              load: loadSnapshot,
+              write: (text) => process.stdout.write(text),
+              intervalMs: (options.interval ?? DEFAULT_LIVE_INTERVAL_SECONDS) * 1000,
+              signal: controller.signal,
+            });
+          } finally {
+            process.off('SIGINT', stop);
+          }
+          process.stdout.write('\n');
+          return;
         }
-        return buildShellSnapshot(
-          shellInputFromBrief(buildCaptainBrief(store, { limit }), sessions),
-        );
-      });
-      if (globalOptions().json) {
-        printJson(snapshot);
-        return;
-      }
-      console.log(renderShellSnapshot(snapshot));
-    });
+        const snapshot = await loadSnapshot();
+        if (globalOptions().json) {
+          printJson(snapshot);
+          return;
+        }
+        console.log(renderShellSnapshot(snapshot));
+      },
+    );
 
   const service = program
     .command('service')

@@ -453,6 +453,7 @@ Si quieres que la conversación viva dentro de tu editor, instala el comando
 crew captain init          # escribe .opencode/commands/crew.md
 crew captain init --global # o en ~/.config/opencode/commands/crew.md
 crew shell                 # estado, plan y atención en una sola vista
+crew shell --live          # la misma vista redibujándose hasta Ctrl-C
 ```
 
 Escribe `/crew <petición>` y esa sesión concreta actúa como capitán. El comando

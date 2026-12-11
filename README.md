@@ -909,6 +909,11 @@ tareas recientes con riesgo, CI, verificación, tester y PR, y una lista
 `attention` con lo que necesita decisión humana (`waiting_input`, `blocked`,
 `review`, `failed`). Ver ADR 0015.
 
+Con `--live` el snapshot se redibuja en su sitio cada `--interval <segundos>`
+(2 por defecto) hasta que cortes con Ctrl-C. Una lectura fallida no mata la
+vista: muestra el error y reintenta en el siguiente tick. `--json` sigue
+devolviendo un único snapshot.
+
 ## Riesgo y resumen de estado
 
 Después de cada commit, `crew` registra el diff contra la rama base (archivos,
@@ -937,6 +942,9 @@ pnpm crew --json task show tsk_... | jq '.summary'
 
 # Vista global
 pnpm crew shell
+
+# Vista viva (redibuja hasta Ctrl-C)
+pnpm crew shell --live --interval 1
 ```
 
 El resumen (`TaskSummary`) es el mismo que consumen la CLI, el daemon y el
