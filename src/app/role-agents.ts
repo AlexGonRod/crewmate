@@ -136,7 +136,7 @@ declara su disparador o no lo escribas: un skill sin disparador es peso muerto.
 
 \`\`\`sh
 crew --json status                        # estado global
-crew --json captain brief                 # contexto compacto para decidir
+crew --json shell                         # contexto compacto para decidir
 crew --json project list                  # proyectos registrados
 crew --json project clone <url>           # clona, detecta y registra un repo
 crew --json task create --project <ref> --title <titulo> --request "<peticion literal>" --brief <brief>

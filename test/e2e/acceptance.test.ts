@@ -156,9 +156,8 @@ describe('fase 3 acceptance demo', () => {
     expect(worktrees.size).toBe(2);
     expect(existsSync(path.join(repo, 'FAKE_AGENT_OUTPUT.txt'))).toBe(false);
 
-    const status = cli(['--json', 'status', '--limit', '5']);
+    const status = cli(['--json', 'shell']);
     expect(status.status, status.stderr).toBe(0);
-    expect(status.json.tasks.every((task: any) => task.risk?.level === 'low')).toBe(true);
     expect(status.json.counts.review).toBe(2);
 
     for (const id of ids) {

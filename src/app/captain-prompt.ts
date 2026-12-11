@@ -179,8 +179,7 @@ ${input.crewCommand} --json task create --project ${input.project.name} \\
   --acceptance "<criterio de aceptación>" \\
   --acceptance "<otro criterio>"
 ${input.crewCommand} --json task queue <id>            # encola la tarea para el daemon
-${input.crewCommand} --json status                     # estado global
-${input.crewCommand} --json captain brief              # contexto actualizado
+${input.crewCommand} --json shell                      # estado, plan y atención
 ${input.crewCommand} --json task answer <id> --text "<respuesta>"
 ${input.crewCommand} <comando> --help                  # sintaxis de un comando
 \`\`\`
