@@ -133,7 +133,7 @@ async function runSessionProcess(
     'crew',
     `${backend.id} session finished: code=${result.exitCode} timed_out=${result.timedOut}`,
   );
-  log.end();
+  await new Promise<void>((resolve) => log.end(() => resolve()));
   return {
     exitCode: result.exitCode,
     signal: null,
@@ -188,8 +188,7 @@ export function runProcess(input: RunProcessOptions): Promise<ProcessResult> {
         detached: process.platform !== 'win32',
       });
     } catch (error) {
-      log.end();
-      reject(error);
+      log.end(() => reject(error));
       return;
     }
 
@@ -286,8 +285,7 @@ export function runProcess(input: RunProcessOptions): Promise<ProcessResult> {
         clearTimeout(killTimer);
       }
       writeLog('crew', `process exited: code=${result.exitCode} signal=${result.signal} timed_out=${result.timedOut}`);
-      log.end();
-      resolve(result);
+      log.end(() => resolve(result));
     };
 
     child.on('error', (error) => {
@@ -303,8 +301,7 @@ export function runProcess(input: RunProcessOptions): Promise<ProcessResult> {
         clearTimeout(killTimer);
       }
       writeLog('crew', `process error: ${error.message}`);
-      log.end();
-      reject(error);
+      log.end(() => reject(error));
     });
 
     child.on('close', (code, signal) => {
