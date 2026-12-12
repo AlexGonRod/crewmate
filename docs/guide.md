@@ -386,6 +386,21 @@ puedes entrar. Con **tmux**, es una sesión `crew-<taskId>-<rol>` y se abre con
 
 `auto` (el default) usa Herdr si su servidor está corriendo y cae a tmux si no.
 
+### La TUI del shell (`crew shell --tui`)
+
+```sh
+crew shell --tui              # pantalla completa; ctrl-c para salir
+crew shell --tui --interval 0.5
+```
+
+Toma el lenguaje visual de Gentle Shell (`gentle-pi`): cabecera con el proyecto
+y los contadores, rail con TODOS, AGENTS y REVIEW, regla del editor con la fase
+viva y barra de estado con la rama y el lease. Entra en la pantalla alternativa
+y solo repinta las filas que cambian, así que no ensucia el scrollback; por
+debajo de 100 columnas el rail desaparece y el cuerpo ocupa todo el ancho.
+`--json` sigue ganando y devuelve un único snapshot, y `crew shell` sin flags
+mantiene el snapshot de texto. Ver ADR 0051.
+
 ### Modo interactivo de agente (Herdr)
 
 Si quieres que cada subagente sea un agente vivo en su propio tab, actívalo
