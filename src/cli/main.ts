@@ -16,7 +16,9 @@ import {
   buildShellSnapshot,
   renderShellSnapshot,
   runShellLive,
+  runShellRepl,
   shellInputFromBrief,
+  type ShellAction,
 } from '../app/shell';
 import {
   buildServiceDefinition,
@@ -2357,6 +2359,7 @@ function buildProgram(): Command {
     .command('shell')
     .description('show the crew shell snapshot: phase, attention, agents and counts')
     .option('--limit <n>', 'number of recent tasks to include', Number, 20)
+    .option('--repl', 'open an interactive prompt for answer/accept/reject/retry')
     .option('--live', 'keep redrawing the snapshot in place until Ctrl-C')
     .option(
       '--interval <seconds>',
@@ -2365,7 +2368,12 @@ function buildProgram(): Command {
       DEFAULT_LIVE_INTERVAL_SECONDS,
     )
     .action(
-      async (options: { limit: number; live?: boolean; interval?: number }) => {
+      async (options: {
+        limit: number;
+        live?: boolean;
+        repl?: boolean;
+        interval?: number;
+      }) => {
         const limit = Math.max(1, Math.min(options.limit ?? 20, 100));
         const loadSnapshot = () =>
           withStore((store) => {
@@ -2379,6 +2387,73 @@ function buildProgram(): Command {
               shellInputFromBrief(buildCaptainBrief(store, { limit }), sessions),
             );
           });
+        const executeAction = (action: ShellAction): Promise<string> =>
+          withStore((store, context) => {
+            switch (action.kind) {
+              case 'answer': {
+                const updated = store.answerTask(action.taskId, action.text ?? '');
+                return `task ${updated.id} is now ${updated.state}`;
+              }
+              case 'retry': {
+                const updated = store.retryTask(action.taskId);
+                return `task ${updated.id} is now ${updated.state}`;
+              }
+              case 'accept': {
+                const outcome = decideTask(store, context, {
+                  taskId: action.taskId,
+                  decision: 'accept',
+                  comments: null,
+                  authorizedBy: 'user',
+                  origin: 'shell',
+                });
+                return outcome.merge
+                  ? `task ${outcome.taskId} ${outcome.taskState}; merge ${outcome.merge.state}`
+                  : `task ${outcome.taskId} ${outcome.taskState}`;
+              }
+              case 'reject': {
+                const outcome = decideTask(store, context, {
+                  taskId: action.taskId,
+                  decision: 'reject',
+                  comments: action.text ?? null,
+                  authorizedBy: 'user',
+                  origin: 'shell',
+                });
+                return `task ${outcome.taskId} ${outcome.taskState}: ${outcome.reason ?? 'sin motivo'}`;
+              }
+            }
+          });
+        const redraw = async (): Promise<void> => {
+          const snapshot = await loadSnapshot();
+          process.stdout.write(`\n${renderShellSnapshot(snapshot)}\n`);
+        };
+        if (options.repl && !globalOptions().json) {
+          const controller = new AbortController();
+          const rl = createInterface({ input: process.stdin, output: process.stdout });
+          const stop = (): void => {
+            controller.abort();
+            rl.close();
+          };
+          process.once('SIGINT', stop);
+          rl.on('SIGINT', stop);
+          const lines = rl[Symbol.asyncIterator]();
+          try {
+            await runShellRepl({
+              read: async () => {
+                const next = await lines.next();
+                return next.done ? null : String(next.value);
+              },
+              write: (text) => process.stdout.write(`${text}\n`),
+              execute: executeAction,
+              redraw,
+              signal: controller.signal,
+            });
+          } finally {
+            process.off('SIGINT', stop);
+            rl.close();
+          }
+          process.stdout.write('\n');
+          return;
+        }
         if (options.live && !globalOptions().json) {
           const controller = new AbortController();
           const stop = (): void => controller.abort();

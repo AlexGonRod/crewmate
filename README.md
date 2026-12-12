@@ -914,6 +914,13 @@ Con `--live` el snapshot se redibuja en su sitio cada `--interval <segundos>`
 vista: muestra el error y reintenta en el siguiente tick. `--json` sigue
 devolviendo un único snapshot.
 
+Con `--repl` el shell abre un prompt interactivo para actuar sin salir de la
+vista: `answer <id> <texto>`, `accept <id>`, `reject <id> <motivo>`, `retry <id>`,
+`help` y `q`. Cada acción pasa por las mismas puertas que la CLI (`answer` escribe
+la respuesta, `accept` ejecuta los gates de merge, `reject` deja feedback al
+agente) y el snapshot se redibuja después. Un fallo se muestra como
+`fallo: <motivo>` y no cierra el prompt.
+
 ## Riesgo y resumen de estado
 
 Después de cada commit, `crew` registra el diff contra la rama base (archivos,
