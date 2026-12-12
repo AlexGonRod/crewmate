@@ -17,6 +17,7 @@ import {
   renderShellSnapshot,
   runShellLive,
   runShellRepl,
+  runShellTui,
   shellInputFromBrief,
   type ShellAction,
 } from '../app/shell';
@@ -2361,6 +2362,7 @@ function buildProgram(): Command {
     .option('--limit <n>', 'number of recent tasks to include', Number, 20)
     .option('--repl', 'open an interactive prompt for answer/accept/reject/retry')
     .option('--live', 'keep redrawing the snapshot in place until Ctrl-C')
+    .option('--tui', 'fullscreen TUI with the Gentle layout: header, rail and status bar')
     .option(
       '--interval <seconds>',
       'seconds between live redraws',
@@ -2372,6 +2374,7 @@ function buildProgram(): Command {
         limit: number;
         live?: boolean;
         repl?: boolean;
+        tui?: boolean;
         interval?: number;
       }) => {
         const limit = Math.max(1, Math.min(options.limit ?? 20, 100));
@@ -2426,6 +2429,22 @@ function buildProgram(): Command {
           const snapshot = await loadSnapshot();
           process.stdout.write(`\n${renderShellSnapshot(snapshot)}\n`);
         };
+        if (options.tui && !globalOptions().json) {
+          const controller = new AbortController();
+          const stop = (): void => controller.abort();
+          process.once('SIGINT', stop);
+          try {
+            await runShellTui({
+              load: loadSnapshot,
+              write: (text) => process.stdout.write(text),
+              intervalMs: (options.interval ?? DEFAULT_LIVE_INTERVAL_SECONDS) * 1000,
+              signal: controller.signal,
+            });
+          } finally {
+            process.off('SIGINT', stop);
+          }
+          return;
+        }
         if (options.repl && !globalOptions().json) {
           const controller = new AbortController();
           const rl = createInterface({ input: process.stdin, output: process.stdout });

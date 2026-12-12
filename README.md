@@ -52,6 +52,9 @@ Fases 0, 1 y 2 completadas:
 - CLI con salida humana y `--json`.
 - Capa capitán: comando `/crew` instalable y briefing compacto con riesgo, CI y
   decisiones pendientes.
+- TUI del shell con el lenguaje visual de Gentle Shell (`crew shell --tui`):
+  cabecera, rail de TODOS/AGENTS/REVIEW, regla del editor con la fase y barra
+  de estado, con repintado por diff y sin dependencias nuevas.
 - Event log append-only y `doctor`.
 - Tests unitarios y e2e.
 - Paquete npm instalable con binario `crew`.
